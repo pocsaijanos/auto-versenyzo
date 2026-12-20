@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PlayerCar, laneCenterX } from '../../src/domain/PlayerCar';
 
-const step = (c: PlayerCar, seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 120) c.update(1 / 120); };
+const step = (c: PlayerCar, seconds: number) => { const n = Math.round(seconds * 120); for (let i = 0; i < n; i++) c.update(1 / 120); c.update(1e-9); };
 
 describe('PlayerCar', () => {
   it('starts in the middle lane at its center', () => {
