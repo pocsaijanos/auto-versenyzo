@@ -18,7 +18,7 @@ export const CONFIG = {
   /** Csillagonként ennyivel nő a sebesség (összeadódik); ütközéskor visszaáll 1-re. */
   starSpeedStep: 0.16,
   /** A gyorsulás felső határa (túlingerlés ellen). */
-  maxSpeedFactor: 1.6,
+  maxSpeedFactor: 2,
   /** Sebességváltozás simítási időállandója (s) – nincs hirtelen ugrás. */
   speedEaseS: 0.4,
   invulnerableS: 1,
