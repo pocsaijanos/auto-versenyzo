@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 export default defineConfig(({ command, mode }) => ({
+  // Relatív útvonalak: gyökérben (nginx) és alútvonalon (GitHub Pages) is működik.
+  base: './',
   plugins: [
     // HTTPS csak fejlesztéskor: a mozgásérzékelő csak biztonságos kapcsolaton működik (telefonos teszt a helyi hálón).
     ...(command === 'serve' && mode !== 'test' ? [basicSsl()] : []),
