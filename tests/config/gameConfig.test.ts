@@ -19,9 +19,3 @@ describe('CONFIG', () => {
 describe('star speed boost', () => {
   it('each star adds 16% speed', () => { expect(CONFIG.starSpeedStep).toBe(0.16); });
 });
-
-describe('CONFIG speed', () => {
-  it('each star adds 16% speed', () => {
-    expect(CONFIG.starSpeedStep).toBe(0.16);
-  });
-});
