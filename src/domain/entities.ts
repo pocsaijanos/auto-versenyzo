@@ -8,6 +8,8 @@ export type Entity = {
   y: number;
   skin?: string;
   collected?: boolean;
+  /** A játékos már nekiment (egy jármű csak egyszer okoz lassulást). */
+  hit?: boolean;
 };
 
 export const SPAWN_Y = -120;
