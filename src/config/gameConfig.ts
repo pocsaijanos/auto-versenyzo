@@ -16,7 +16,7 @@ export const CONFIG = {
   /** A forgalom saját sebessége a játékoséhoz képest. */
   trafficSpeedFactor: 0.45,
   /** Csillagonként ennyivel nő a sebesség (összeadódik); ütközéskor visszaáll 1-re. */
-  starSpeedStep: 0.08,
+  starSpeedStep: 0.16,
   /** A gyorsulás felső határa (túlingerlés ellen). */
   maxSpeedFactor: 1.6,
   /** Sebességváltozás simítási időállandója (s) – nincs hirtelen ugrás. */

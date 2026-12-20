@@ -198,7 +198,7 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
   Kormány beállítása). A mérés a gravitáció elmozdulása a betanított irányba, a semlegesre merőlegesen — így a
   tengely és az előjel készüléktől, tájolástól és tartási módtól független. Az „Irány megfordítása” kapcsoló
   ezzel feleslegessé vált (a mentett érték kompatibilitás miatt megmarad).
-- **Sebesség:** csillagonként +8% sebesség, összeadódva, legfeljebb 1,6× (túlingerlés ellen); ütközéskor sima
+- **Sebesség:** csillagonként +16% sebesség (eredetileg +8%, a felhasználó kérésére duplázva), összeadódva, legfeljebb 1,6× (túlingerlés ellen); ütközéskor sima
   visszaállás az alapsebességre (a korábbi „félsebességre lassulás” helyett). Hangolás: `starSpeedStep`,
   `maxSpeedFactor`, `speedEaseS` a `gameConfig.ts`-ben.
 - **Érzékenyebb döntés:** küszöbök 10° / 7° / 5° (korábban 16° / 12° / 9°), holtsáv = küszöb / 2.
