@@ -26,3 +26,8 @@ export function progressToNext(totalStars: number): UnlockProgress {
   const from = THRESHOLDS[n - 1]!, to = THRESHOLDS[n]!;
   return { complete: false, have: totalStars - from, need: to - from, next: VEHICLES[n]! };
 }
+
+/** 0..1 – a következő feloldásig tartó szakasz kitöltöttsége (minden feloldva: 1). */
+export function vehicleBarFraction(p: UnlockProgress): number {
+  return p.complete ? 1 : p.have / p.need;
+}

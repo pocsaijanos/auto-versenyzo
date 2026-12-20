@@ -44,7 +44,7 @@ export class RideSession {
   constructor(private readonly opts: RideOptions) {
     this.vehicle = opts.vehicle;
     this.destination = opts.destination;
-    this.spawner = opts.spawner ?? new Spawner(createRng(opts.seed));
+    this.spawner = opts.spawner ?? new Spawner(createRng(opts.seed), { excludeSkin: opts.vehicle });
     const approach = CONFIG.scrollSpeed * (1 - CONFIG.trafficSpeedFactor);
     this.spawnStopLeadS = (CONFIG.playerY + CONFIG.carHeight - SPAWN_Y) / approach;
   }

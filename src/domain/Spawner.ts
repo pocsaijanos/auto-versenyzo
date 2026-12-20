@@ -11,6 +11,8 @@ export type SpawnerOptions = {
   starsPerRideTarget?: number;
   /** Annak esélye, hogy egy nem-csillag sorba forgalom kerül. */
   trafficChance?: number;
+  /** Ez a jármű nem jelenik meg a forgalomban (a játékosé, hogy ne legyen összetéveszthető). */
+  excludeSkin?: string;
 };
 
 /**
@@ -24,6 +26,7 @@ export class Spawner {
   private readonly rowGap: number;
   private readonly starRatePerPx: number;
   private readonly trafficChance: number;
+  private readonly skins: readonly string[];
   private sinceRow = 0;
   private traveled = 0;
   private starsSpawned = 0;
@@ -33,6 +36,7 @@ export class Spawner {
     this.rowGap = opts.rowGapPx ?? 260;
     this.starRatePerPx = (opts.starsPerRideTarget ?? 17.5) / (CONFIG.defaultRideS * CONFIG.scrollSpeed);
     this.trafficChance = opts.trafficChance ?? 0.6;
+    this.skins = TRAFFIC_SKINS.filter(k => k !== opts.excludeSkin);
   }
 
   update(_dt: number, scrollPx: number, entities: readonly Entity[]): Entity[] {
@@ -55,7 +59,7 @@ export class Spawner {
     }
     const traffic = entities.filter(e => e.kind === 'traffic').length;
     if (traffic < CONFIG.maxVehiclesOnScreen && this.rng() < this.trafficChance) {
-      return [{ id: this.nextId++, kind: 'traffic', lane: this.pick(this.lanes()), y: SPAWN_Y, skin: this.pick(TRAFFIC_SKINS) }];
+      return [{ id: this.nextId++, kind: 'traffic', lane: this.pick(this.lanes()), y: SPAWN_Y, skin: this.pick(this.skins) }];
     }
     return [];
   }

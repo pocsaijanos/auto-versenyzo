@@ -54,7 +54,10 @@ export function drawButton(c: CanvasRenderingContext2D, b: Button, fill: string 
   c.fillStyle = 'rgba(60,60,60,.10)'; rr(c, b.x, b.y + 5, b.w, b.h, Math.min(b.w, b.h) / 2); c.fill();
   c.fillStyle = fill; rr(c, b.x, b.y, b.w, b.h, Math.min(b.w, b.h) / 2); c.fill();
   const s = Math.min(b.w, b.h) * 0.62;
-  if (b.label) {
+  if (b.label && b.icon === 'none') {
+    c.fillStyle = P.panel; c.font = '600 22px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center';
+    c.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
+  } else if (b.label) {
     drawIcon(c, b.icon, b.x + b.h / 2, b.y + b.h / 2, s * 0.8);
     c.fillStyle = P.panel; c.font = '600 22px system-ui, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left';
     c.fillText(b.label, b.x + b.h * 0.9, b.y + b.h / 2);

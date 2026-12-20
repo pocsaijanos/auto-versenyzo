@@ -97,3 +97,19 @@ describe('advanceEntities', () => {
     expect(out[1]!.y).toBeCloseTo(100 * (1 - CONFIG.trafficSpeedFactor));
   });
 });
+
+describe('Spawner excludeSkin', () => {
+  it('never uses the player vehicle as a traffic skin', () => {
+    const sp = new Spawner(createRng(5), { excludeSkin: 'car' });
+    let live: Entity[] = [];
+    const skins = new Set<string>();
+    for (let i = 0; i < 180 * 60; i++) {
+      const scroll = CONFIG.scrollSpeed / 60;
+      live = advanceEntities(live, scroll);
+      const sp2 = sp.update(1 / 60, scroll, live);
+      sp2.forEach(e => e.skin && skins.add(e.skin)); live.push(...sp2);
+    }
+    expect(skins.has('car')).toBe(false);
+    expect(skins.size).toBeGreaterThan(3);
+  });
+});

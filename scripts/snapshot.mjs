@@ -1,0 +1,44 @@
+// Vizuális ellenőrzés: a buildelt játék jeleneteiről képet készít a dist-snapshots/ mappába.
+// Használat: npm run build && NODE_PATH=$(npm root -g) node scripts/snapshot.mjs
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { createRequire } from 'node:module';
+
+// A Playwrightot nem tesszük függőséggé; globális telepítés is elég (NODE_PATH-on keresztül).
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const root = new URL('../dist/', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  try { const body = await readFile(join(root, path === '/' ? 'index.html' : path)); res.writeHead(200, { 'content-type': types[extname(path)] ?? 'text/html' }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(4317);
+
+const shots = [
+  ['start', ''],
+  ['garage', '?scene=garage&stars=50&car=bus'],
+  ['garage-all', '?scene=garage&stars=300'],
+  ...['farm', 'beach', 'playground', 'grandma', 'forest'].map(d => [`ride-${d}`, `?scene=ride&dest=${d}&t=25`]),
+  ['ride-arriving', '?scene=ride&dest=grandma&t=181.3'],
+  ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
+  ['arrival-buttons', '?scene=arrival&stars=10&got=3&t=6&dest=farm'],
+  ['rest', '?scene=rest'],
+  ['settings', '?scene=settings'],
+];
+await mkdir(new URL('../dist-snapshots/', import.meta.url), { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 405, height: 720 }, deviceScaleFactor: 1 });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+for (const [name, q] of shots) {
+  await page.goto(`http://localhost:4317/${q}`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: new URL(`../dist-snapshots/${name}.png`, import.meta.url).pathname });
+}
+await page.setViewportSize({ width: 720, height: 405 });
+await page.goto('http://localhost:4317/'); await page.waitForTimeout(200);
+await page.screenshot({ path: new URL('../dist-snapshots/landscape.png', import.meta.url).pathname });
+await browser.close(); server.close();
+console.log(errors.length ? 'page errors:\n' + errors.join('\n') : `ok, ${shots.length + 1} snapshots`);

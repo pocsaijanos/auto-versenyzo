@@ -89,3 +89,12 @@ describe('RideSession', () => {
     expect(s.scrollPx).toBeCloseTo(CONFIG.scrollSpeed, 0);
   });
 });
+
+describe('RideSession traffic skins', () => {
+  it('does not show the player vehicle in traffic', () => {
+    const s = new RideSession({ durationS: 180, seed: 3, vehicle: 'bus', destination: 'farm' });
+    const skins = new Set<string>();
+    for (let i = 0; i < 120 * 30; i++) { s.update(1 / 30); s.entities.forEach(e => e.skin && skins.add(e.skin)); }
+    expect(skins.has('bus')).toBe(false);
+  });
+});

@@ -13,7 +13,7 @@ const RX = CONFIG.roadX, RW = CONFIG.roadWidth;
 /** A HUD csillagsávja ennyi csillagnál telik meg egy menet közben. */
 export const RIDE_STAR_BAR_MAX = 20;
 
-const SCENERY: Record<DestinationId, { ground: string; edge: string }> = {
+export const SCENERY: Record<DestinationId, { ground: string; edge: string }> = {
   farm: { ground: P.grass, edge: P.roadEdge },
   beach: { ground: P.sand, edge: '#f6ecd4' },
   playground: { ground: P.grass, edge: P.roadEdge },
@@ -44,7 +44,7 @@ function sideDecor(c: CanvasRenderingContext2D, dest: DestinationId, x: number, 
   }
 }
 
-function landmark(c: CanvasRenderingContext2D, dest: DestinationId, y: number): void {
+export function landmark(c: CanvasRenderingContext2D, dest: DestinationId, y: number): void {
   const cx = W / 2;
   // célvonal: puha kockás sáv az úton
   for (let k = 0; k < 10; k++) { c.fillStyle = k % 2 ? P.panel : '#dcd5c8'; c.fillRect(RX + (k * RW) / 10, y + 120, RW / 10, 16); }

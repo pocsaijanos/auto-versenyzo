@@ -62,3 +62,23 @@ describe('SceneManager', () => {
     now = 1400; expect(sm.acceptsInput()).toBe(true);
   });
 });
+
+describe('Game blocked (landscape)', () => {
+  it('skips update, pauses once and renders the blocked overlay', () => {
+    let blocked = false, overlay = 0;
+    const scene = { pauses: 0, n: 0, update() { this.n++; }, render() {}, onPause() { this.pauses++; } };
+    const scenes = new SceneManager(() => 0); scenes.go(scene);
+    const game = new Game({ raf: () => 0, now: () => 0, doc: { hidden: false } as Document, viewport: { begin() {} } as never, scenes,
+      ctx: {} as CanvasRenderingContext2D, blocked: () => blocked, renderBlocked: () => { overlay++; } });
+    game.tick(0); blocked = true; game.tick(16); game.tick(32);
+    expect(scene.n).toBe(1); expect(scene.pauses).toBe(1); expect(overlay).toBe(2);
+  });
+  it('calls onFrame with dt', () => {
+    const dts: number[] = [];
+    const scenes = new SceneManager(() => 0); scenes.go({ update() {}, render() {} });
+    const game = new Game({ raf: () => 0, now: () => 0, doc: { hidden: false } as Document, viewport: { begin() {} } as never, scenes,
+      ctx: {} as CanvasRenderingContext2D, onFrame: dt => dts.push(dt) });
+    game.tick(0); game.tick(20);
+    expect(dts.at(-1)).toBeCloseTo(0.02);
+  });
+});
