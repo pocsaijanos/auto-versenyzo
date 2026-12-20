@@ -35,13 +35,14 @@ describe('AudioService', () => {
     await a.unlock();
     expect(() => a.play('bump')).not.toThrow();
   });
-  it('plays gently: peak gain ≤ 0.15, soft attack ≥ 20 ms, only sine/triangle', async () => {
+  it('plays clearly but gently: audible peak 0.12–0.35, soft attack ≥ 20 ms, only sine/triangle', async () => {
     const { ctx, audio } = make();
     await audio.unlock(); audio.setEnabled(true, false);
-    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap'] as const) audio.play(n);
+    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap', 'boost'] as const) audio.play(n);
     expect(ctx.oscs.length).toBeGreaterThan(0);
     for (const g of ctx.gains.slice(1)) {
-      expect(peak(g)).toBeLessThanOrEqual(0.15);
+      expect(peak(g)).toBeLessThanOrEqual(0.35);
+      expect(peak(g)).toBeGreaterThanOrEqual(0.12);
       const firstRamp = g.gain.events.find(e => e[0] === 'lin');
       const start = g.gain.events[0]![2];
       expect(firstRamp![2] - start).toBeGreaterThanOrEqual(0.02);
@@ -59,8 +60,27 @@ describe('AudioService', () => {
     audio.startMusic(); audio.tickMusic(2);
     const musicGains = ctx.gains.slice(1);
     expect(musicGains.length).toBeGreaterThan(0);
-    for (const g of musicGains) expect(peak(g)).toBeLessThanOrEqual(0.05);
+    for (const g of musicGains) expect(peak(g)).toBeLessThanOrEqual(0.1);
     audio.stopMusic(); const n = ctx.oscs.length; audio.tickMusic(2);
     expect(ctx.oscs.length).toBe(n);
+  });
+
+  it('recovers from an interrupted context (iOS, after backgrounding) on the next unlock', async () => {
+    const { ctx, audio } = make();
+    await audio.unlock(); audio.setEnabled(true, false);
+    ctx.state = 'interrupted';
+    audio.play('chime');
+    expect(ctx.oscs).toHaveLength(0);
+    await audio.unlock();
+    audio.play('chime');
+    expect(ctx.oscs.length).toBeGreaterThan(0);
+  });
+  it('boost is a rising sweep', async () => {
+    const { ctx, audio } = make();
+    await audio.unlock(); audio.setEnabled(true, false);
+    audio.play('boost');
+    const f = ctx.oscs[0]!.frequency.events;
+    expect(f.length).toBeGreaterThanOrEqual(2);
+    expect(f.at(-1)![1]).toBeGreaterThan(f[0]![1]);
   });
 });

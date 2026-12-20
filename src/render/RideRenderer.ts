@@ -1,3 +1,4 @@
+import { speedStreaks } from './speedFx';
 import { CONFIG } from '../config/gameConfig';
 import type { RideSession } from '../domain/RideSession';
 import type { DestinationId } from '../domain/destinations';
@@ -78,7 +79,7 @@ export function landmark(c: CanvasRenderingContext2D, dest: DestinationId, y: nu
 }
 
 export class RideRenderer {
-  render(c: CanvasRenderingContext2D, s: RideSession, shakePx = 0): void {
+  render(c: CanvasRenderingContext2D, s: RideSession, shakePx = 0, surgePx = 0): void {
     const dest = s.destination, sc = SCENERY[dest], scroll = s.scrollPx;
     c.fillStyle = sc.ground; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 16; i++) {
@@ -95,13 +96,28 @@ export class RideRenderer {
     }
     c.setLineDash([]);
 
+    // Sebességvonalak: minél több csillag, annál több és hosszabb – halványan, villogás nélkül.
+    c.lineCap = 'round'; c.lineWidth = 5;
+    for (const k of speedStreaks(s.player.speedFactor, scroll)) {
+      c.strokeStyle = `rgba(255,255,255,${k.alpha.toFixed(3)})`;
+      c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(k.x, k.y + k.len); c.stroke();
+    }
+    c.lineCap = 'butt';
+
     if (s.phase !== 'driving') landmark(c, dest, -260 + s.arrivalProgress * 380);
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
       else drawVehicle(c, e.skin ?? 'car', laneCenterX(e.lane), e.y, VEHICLE_SCALE);
     }
-    drawVehicle(c, s.vehicle, s.player.x + shakePx, CONFIG.playerY, VEHICLE_SCALE);
+    const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
+    if (boostK > 0) { // „szélcsík” az autó mögött – a gyorsulás a saját autón is látszik
+      const px = s.player.x + shakePx, top = CONFIG.playerY + surgePx + 48, len = 20 + 50 * boostK;
+      c.strokeStyle = `rgba(255,255,255,${(0.2 + 0.3 * boostK).toFixed(3)})`; c.lineWidth = 5; c.lineCap = 'round';
+      for (const dx of [-16, 16]) { c.beginPath(); c.moveTo(px + dx, top); c.lineTo(px + dx, top + len); c.stroke(); }
+      c.lineCap = 'butt';
+    }
+    drawVehicle(c, s.vehicle, s.player.x + shakePx, CONFIG.playerY + surgePx, VEHICLE_SCALE);
 
     drawStarBar(c, s.starsCollected / RIDE_STAR_BAR_MAX);
     this.progressTrack(c, s.progress);

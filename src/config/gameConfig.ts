@@ -20,7 +20,7 @@ export const CONFIG = {
   /** A gyorsulás felső határa (túlingerlés ellen). */
   maxSpeedFactor: 2,
   /** Sebességváltozás simítási időállandója (s) – nincs hirtelen ugrás. */
-  speedEaseS: 0.4,
+  speedEaseS: 0.25,
   invulnerableS: 1,
   rideDurationsS: [120, 180, 300] as const,
   defaultRideS: 180,

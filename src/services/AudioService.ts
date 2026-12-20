@@ -1,18 +1,21 @@
-export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap';
+export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost';
 
-type Note = { f: number; at: number; dur: number; peak: number; type: OscillatorType };
+/** f2: ha megadott, a hang f-ről f2-re csúszik (pl. gyorsulás „suhanása”). */
+type Note = { f: number; f2?: number; at: number; dur: number; peak: number; type: OscillatorType };
 
 const PENTA = [392, 440, 523.25, 587.33, 659.25]; // G A C D E – nyugodt, disszonancia nélküli
 const SOUNDS: Record<SoundName, Note[]> = {
-  chime: [{ f: 1046.5, at: 0, dur: 0.35, peak: 0.08, type: 'sine' }, { f: 1318.5, at: 0.08, dur: 0.4, peak: 0.06, type: 'sine' }],
-  bump: [{ f: 160, at: 0, dur: 0.25, peak: 0.12, type: 'triangle' }],
-  tap: [{ f: 660, at: 0, dur: 0.12, peak: 0.05, type: 'sine' }],
-  arrive: [523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.22, dur: 0.6, peak: 0.09, type: 'triangle' as const })),
-  unlock: [392, 523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.16, dur: 0.7, peak: 0.08, type: 'sine' as const })),
+  // Tablethangszórón is jól hallható, de puha (lassú felfutás, csak szinusz/háromszög).
+  chime: [{ f: 1046.5, at: 0, dur: 0.35, peak: 0.25, type: 'sine' }, { f: 1318.5, at: 0.08, dur: 0.4, peak: 0.2, type: 'sine' }],
+  bump: [{ f: 160, at: 0, dur: 0.25, peak: 0.3, type: 'triangle' }],
+  tap: [{ f: 660, at: 0, dur: 0.12, peak: 0.15, type: 'sine' }],
+  boost: [{ f: 260, f2: 720, at: 0, dur: 0.45, peak: 0.18, type: 'triangle' }],
+  arrive: [523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.22, dur: 0.6, peak: 0.25, type: 'triangle' as const })),
+  unlock: [392, 523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.16, dur: 0.7, peak: 0.22, type: 'sine' as const })),
 };
 const ATTACK_S = 0.03;
 const MUSIC_STEP_S = 0.75;
-const MUSIC_PEAK = 0.03;
+const MUSIC_PEAK = 0.08;
 
 /** Szintetizált, halk, puha hangok. Hang csak felhasználói gesztusban hívott unlock() után szól. */
 export class AudioService {
@@ -68,6 +71,7 @@ export class AudioService {
       const t = ctx.currentTime + n.at;
       const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = n.type; osc.frequency.setValueAtTime(n.f, t);
+      if (n.f2) osc.frequency.linearRampToValueAtTime(n.f2, t + n.dur * 0.8);
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(n.peak, t + ATTACK_S);
       g.gain.exponentialRampToValueAtTime(0.0001, t + n.dur);

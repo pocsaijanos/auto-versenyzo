@@ -3,9 +3,11 @@ import { RideSession } from '../domain/RideSession';
 import { destinationFor } from '../domain/destinations';
 import { P } from '../render/palette';
 import { RideRenderer } from '../render/RideRenderer';
+import { surgeOffset } from '../render/speedFx';
 import { drawButton, hit, makeButton } from '../render/ui';
 import { H, W } from './common';
 import type { AppContext } from './AppContext';
+import type { SoundName } from '../services/AudioService';
 
 const SHAKE_S = 0.3, SHAKE_PX = 3;
 
@@ -15,12 +17,18 @@ export function shakeOffset(sinceBumpS: number): number {
   return SHAKE_PX * (1 - sinceBumpS / SHAKE_S) * Math.sin(sinceBumpS * 40);
 }
 
+/** Menet-esemény → lejátszandó hangok. A csillag „csilingel” és egy emelkedő „suhanással” jelzi a gyorsulást. */
+export function soundsFor(type: 'star' | 'bump'): SoundName[] {
+  return type === 'star' ? ['chime', 'boost'] : ['bump'];
+}
+
 export class RideScene implements Scene {
   readonly session: RideSession;
   readonly resumeButton = makeButton('play', W / 2, H / 2, 160);
   private readonly renderer = new RideRenderer();
   private paused = false;
   private shakeT = Infinity;
+  private surgeT = Infinity;
   private done = false;
 
   constructor(private readonly app: AppContext) {
@@ -44,16 +52,17 @@ export class RideScene implements Scene {
     if (this.paused || this.done) return;
     const intent = this.app.input?.input.poll() ?? 0;
     this.session.steer(intent);
-    this.shakeT += dt;
+    this.shakeT += dt; this.surgeT += dt;
     for (const e of this.session.update(dt)) {
-      if (e.type === 'star') this.app.audio.play('chime');
-      else if (e.type === 'bump') { this.app.audio.play('bump'); this.shakeT = 0; }
+      if (e.type === 'star' || e.type === 'bump') for (const n of soundsFor(e.type)) this.app.audio.play(n);
+      if (e.type === 'star') this.surgeT = 0;
+      else if (e.type === 'bump') this.shakeT = 0;
       else if (e.type === 'arrived') { this.done = true; this.app.nav.arrival({ stars: e.stars, destination: this.session.destination }); return; }
     }
   }
 
   render(c: CanvasRenderingContext2D): void {
-    this.renderer.render(c, this.session, shakeOffset(this.shakeT));
+    this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT));
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);
       drawButton(c, this.resumeButton, P.green);

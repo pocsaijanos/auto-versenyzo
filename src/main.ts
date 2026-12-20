@@ -9,6 +9,11 @@ import { AudioService } from './services/AudioService';
 import { WakeLockService } from './services/WakeLockService';
 import { safeStorage } from './services/safeStorage';
 import { DESTINATIONS } from './domain/destinations';
+import type { RideScene } from './scenes/RideScene';
+import { routePointer } from './input/pointerRouting';
+
+// iOS: a „playback” hangmunkamenet a némító kapcsoló / némított mód mellett is szól (Safari 16.4+).
+try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* nem támogatott */ }
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -35,10 +40,7 @@ const app: AppContext = createApp({
 
 const pointer = (type: 'down' | 'up') => (e: PointerEvent) => {
   e.preventDefault();
-  if (viewport.isLandscape) return;
-  if (type === 'down' && !app.scenes.acceptsInput()) return;
-  const p = viewport.toLogical(e.clientX, e.clientY);
-  app.scenes.current?.onPointer?.(p.x, p.y, type);
+  routePointer(app, viewport, type, e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerdown', pointer('down'));
 canvas.addEventListener('pointerup', pointer('up'));
@@ -58,7 +60,12 @@ function debugEntry(): boolean {
   app.input = { input: kb, tiltInput: null };
   switch (scene) {
     case 'garage': app.nav.garage(); break;
-    case 'ride': app.nav.ride(); break;
+    case 'ride': {
+      app.nav.ride();
+      const boost = Number(q.get('boost') ?? 0); // ?boost=N: N csillagnyi gyorsulás (vizuális ellenőrzéshez)
+      for (let i = 0; i < boost; i++) (app.scenes.current as RideScene).session.player.collectStar();
+      break;
+    }
     case 'arrival': app.nav.arrival({ stars: Number(q.get('got') ?? 6), destination: DESTINATIONS[destIdx] }); break;
     case 'rest': app.nav.rest(); break;
     case 'settings': app.nav.settings(); break;

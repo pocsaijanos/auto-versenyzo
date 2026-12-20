@@ -8,3 +8,9 @@ describe('shakeOffset', () => {
     for (let t = 0; t < 0.3; t += 0.01) expect(Math.abs(shakeOffset(t))).toBeLessThanOrEqual(3);
   });
 });
+
+import { soundsFor } from '../../src/scenes/RideScene';
+describe('soundsFor (ride event → sounds)', () => {
+  it('a star sounds like a chime plus a rising boost', () => { expect(soundsFor('star')).toEqual(['chime', 'boost']); });
+  it('a bump is a soft bump', () => { expect(soundsFor('bump')).toEqual(['bump']); });
+});

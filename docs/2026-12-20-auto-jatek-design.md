@@ -205,3 +205,8 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 - **Visszatérés középre ne váltson sávot:** (1) a viszonyítási alap a betanításkor rögzített semleges tartás,
   nem a menet indításának pillanata; amíg nincs kormányzás, a semleges lassan követi a testtartást;
   (2) visszalendülés-védelem: sávváltás után ellenkező irányú váltás csak ≥ 0,25 s középen pihenés után.
+
+### 11.x Gyorsulásérzet és hang (tableteszt után)
+- Csillagnál: rövid előrelendülés (max 16 px, 0,5 s), emelkedő „suhanás” hang a csilingelés mellé, gyorsabb sebességkövetés (speedEaseS 0,25).
+- Sebességvonalak az úton és szélcsík az autó mögött; számuk/hosszuk/átlátszatlanságuk a sebességgel nő (alpha ≤ 0,4, villogás nélkül).
+- Hang: hangerők 0,12–0,35 csúcs (zene 0,08); minden érintés-felengedés újraéleszti az AudioContextet (iOS „interrupted” állapot); `navigator.audioSession.type = 'playback'` (iOS némító kapcsoló).
