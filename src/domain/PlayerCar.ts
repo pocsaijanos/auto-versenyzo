@@ -14,13 +14,16 @@ export class PlayerCar {
   private animT = 1; // 0..1, 1 = kész
   private _x = laneCenterX(1);
   private bumpT = Infinity; // bump óta eltelt idő
+  private speed = 1;
+  private targetSpeed = 1;
 
   get x(): number { return this._x; }
 
-  get speedFactor(): number {
-    if (this.bumpT >= CONFIG.bumpRecoverS) return 1;
-    const k = this.bumpT / CONFIG.bumpRecoverS;
-    return CONFIG.bumpSpeedFactor + (1 - CONFIG.bumpSpeedFactor) * k;
+  /** Aktuális sebességszorzó: 1 = alapsebesség; csillagokkal nő, ütközéskor visszaáll 1-re. */
+  get speedFactor(): number { return this.speed; }
+
+  collectStar(): void {
+    this.targetSpeed = Math.min(CONFIG.maxSpeedFactor, this.targetSpeed + CONFIG.starSpeedStep);
   }
 
   get invulnerable(): boolean { return this.bumpT < CONFIG.invulnerableS; }
@@ -37,11 +40,15 @@ export class PlayerCar {
   bump(): boolean {
     if (this.invulnerable) return false;
     this.bumpT = 0;
+    this.targetSpeed = 1;
     return true;
   }
 
   update(dt: number): void {
     this.bumpT += dt;
+    const k = 1 - Math.exp(-dt / CONFIG.speedEaseS);
+    this.speed += (this.targetSpeed - this.speed) * k;
+    if (Math.abs(this.targetSpeed - this.speed) < 1e-4) this.speed = this.targetSpeed;
     if (this.animT < 1) {
       this.animT = Math.min(1, this.animT + (dt * 1000) / CONFIG.laneChangeMs);
       const target = laneCenterX(this.lane);

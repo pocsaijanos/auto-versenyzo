@@ -11,8 +11,12 @@ export const CONFIG = {
   scrollSpeed: 135,
   /** A forgalom saját sebessége a játékoséhoz képest. */
   trafficSpeedFactor: 0.45,
-  bumpSpeedFactor: 0.5,
-  bumpRecoverS: 1.5,
+  /** Csillagonként ennyivel nő a sebesség (összeadódik); ütközéskor visszaáll 1-re. */
+  starSpeedStep: 0.08,
+  /** A gyorsulás felső határa (túlingerlés ellen). */
+  maxSpeedFactor: 1.6,
+  /** Sebességváltozás simítási időállandója (s) – nincs hirtelen ugrás. */
+  speedEaseS: 0.4,
   invulnerableS: 1,
   rideDurationsS: [120, 180, 300] as const,
   defaultRideS: 180,

@@ -97,6 +97,7 @@ export class RideSession {
       if (e.kind === 'star' && !e.collected && dy < CONFIG.carHeight / 2 + 20) {
         e.collected = true;
         this._stars++;
+        this.player.collectStar();
         events.push({ type: 'star' });
       } else if (e.kind === 'traffic' && !e.hit && dy < CONFIG.carHeight * 0.85) {
         e.hit = true;

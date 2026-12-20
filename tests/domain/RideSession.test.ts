@@ -27,6 +27,14 @@ describe('RideSession', () => {
     expect(s.entities.some(e => e.id === 1)).toBe(false);
   });
 
+  it('a collected star makes the car faster', () => {
+    const sp = new FakeSpawner();
+    const s = new RideSession({ ...base, spawner: sp });
+    sp.queue.push({ id: 1, kind: 'star', lane: 1, y: CONFIG.playerY - 100 });
+    run(s, 3);
+    expect(s.player.speedFactor).toBeGreaterThan(1);
+  });
+
   it('bumps traffic in the player lane only once per vehicle', () => {
     const sp = new FakeSpawner();
     const s = new RideSession({ ...base, spawner: sp });
