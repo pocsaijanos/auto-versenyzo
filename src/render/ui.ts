@@ -11,7 +11,7 @@ export function makeButton(icon: Icon, cx: number, cy: number, size = 96, width?
   return { x: cx - w / 2, y: cy - h / 2, w, h, icon, ...(label ? { label } : {}) };
 }
 
-export function hit(b: Button, x: number, y: number): boolean {
+export function hit(b: Pick<Button, 'x' | 'y' | 'w' | 'h'>, x: number, y: number): boolean {
   return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 }
 

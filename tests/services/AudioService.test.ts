@@ -38,7 +38,7 @@ describe('AudioService', () => {
   it('plays clearly but gently: audible peak 0.12–0.35, soft attack ≥ 20 ms, only sine/triangle', async () => {
     const { ctx, audio } = make();
     await audio.unlock(); audio.setEnabled(true, false);
-    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap', 'boost'] as const) audio.play(n);
+    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap', 'boost', 'horn', 'gift'] as const) audio.play(n);
     expect(ctx.oscs.length).toBeGreaterThan(0);
     for (const g of ctx.gains.slice(1)) {
       expect(peak(g)).toBeLessThanOrEqual(0.35);

@@ -10,6 +10,8 @@ import type { AppContext } from './AppContext';
 import type { SoundName } from '../services/AudioService';
 
 const SHAKE_S = 0.3, SHAKE_PX = 3;
+/** Két dudálás között legalább ennyi idő telik el (sok koppintás se legyen zajos). */
+export const HORN_COOLDOWN_S = 0.6;
 
 /** Ütközés utáni, lecsengő vízszintes rázkódás (px); ütközésen kívül pontosan 0. */
 export function shakeOffset(sinceBumpS: number): number {
@@ -29,6 +31,7 @@ export class RideScene implements Scene {
   private paused = false;
   private shakeT = Infinity;
   private surgeT = Infinity;
+  private hornT = Infinity;
   private done = false;
 
   constructor(private readonly app: AppContext) {
@@ -52,7 +55,7 @@ export class RideScene implements Scene {
     if (this.paused || this.done) return;
     const intent = this.app.input?.input.poll() ?? 0;
     this.session.steer(intent);
-    this.shakeT += dt; this.surgeT += dt;
+    this.shakeT += dt; this.surgeT += dt; this.hornT += dt;
     for (const e of this.session.update(dt)) {
       if (e.type === 'star' || e.type === 'bump') for (const n of soundsFor(e.type)) this.app.audio.play(n);
       if (e.type === 'star') this.surgeT = 0;
@@ -62,7 +65,7 @@ export class RideScene implements Scene {
   }
 
   render(c: CanvasRenderingContext2D): void {
-    this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT));
+    this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT), this.hornT);
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);
       drawButton(c, this.resumeButton, P.green);
@@ -70,7 +73,12 @@ export class RideScene implements Scene {
   }
 
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
-    if (type !== 'down' || !this.paused || !hit(this.resumeButton, x, y)) return;
+    if (type !== 'down') return;
+    if (!this.paused) {
+      if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); }
+      return;
+    }
+    if (!hit(this.resumeButton, x, y)) return;
     this.paused = false;
     this.app.input?.input.calibrate();
     void this.app.wakeLock.acquire();

@@ -113,7 +113,14 @@ describe('createInput', () => {
     const r = await createInput(window, canvas(), new LaneSteering(12), async () => 'unsupported');
     expect(r.tilt).toBe(false);
   });
-  it('uses tilt plus touch and keyboard when granted', async () => {
+  it('with tilt, a screen tap does not steer (in the ride a tap honks instead)', async () => {
+    const c = canvas();
+    const r = await createInput(window, c, new LaneSteering(12), async () => 'granted');
+    c.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0, clientY: 0 }));
+    expect(r.input.poll()).toBe(0);
+    r.input.stop();
+  });
+  it('uses tilt plus keyboard when granted', async () => {
     const r = await createInput(window, canvas(), new LaneSteering(12), async () => 'granted');
     expect(r.tilt).toBe(true);
     motion(window, 15);

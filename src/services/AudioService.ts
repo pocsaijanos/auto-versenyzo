@@ -1,4 +1,4 @@
-export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost';
+export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost' | 'horn' | 'gift';
 
 /** f2: ha megadott, a hang f-ről f2-re csúszik (pl. gyorsulás „suhanása”). */
 type Note = { f: number; f2?: number; at: number; dur: number; peak: number; type: OscillatorType };
@@ -9,6 +9,10 @@ const SOUNDS: Record<SoundName, Note[]> = {
   chime: [{ f: 1046.5, at: 0, dur: 0.35, peak: 0.25, type: 'sine' }, { f: 1318.5, at: 0.08, dur: 0.4, peak: 0.2, type: 'sine' }],
   bump: [{ f: 160, at: 0, dur: 0.25, peak: 0.3, type: 'triangle' }],
   tap: [{ f: 660, at: 0, dur: 0.12, peak: 0.15, type: 'sine' }],
+  // Barátságos „tü-tü” dudálás: két rövid, puha háromszöghang.
+  horn: [{ f: 415.3, at: 0, dur: 0.16, peak: 0.22, type: 'triangle' }, { f: 415.3, at: 0.2, dur: 0.2, peak: 0.22, type: 'triangle' }],
+  // Ajándék kinyitása: emelkedő csillogás + csengő.
+  gift: [{ f: 523.25, f2: 1046.5, at: 0, dur: 0.35, peak: 0.16, type: 'sine' }, { f: 1318.5, at: 0.3, dur: 0.5, peak: 0.2, type: 'sine' }],
   boost: [{ f: 260, f2: 720, at: 0, dur: 0.45, peak: 0.18, type: 'triangle' }],
   arrive: [523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.22, dur: 0.6, peak: 0.25, type: 'triangle' as const })),
   unlock: [392, 523.25, 659.25, 783.99, 1046.5].map((f, i) => ({ f, at: i * 0.16, dur: 0.7, peak: 0.22, type: 'sine' as const })),

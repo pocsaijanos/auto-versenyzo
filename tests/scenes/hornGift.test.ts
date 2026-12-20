@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest';
+import { createApp } from '../../src/scenes/AppContext';
+import { RideScene, HORN_COOLDOWN_S } from '../../src/scenes/RideScene';
+import { ArrivalScene } from '../../src/scenes/ArrivalScene';
+import { RestScene } from '../../src/scenes/RestScene';
+import { ProgressStore } from '../../src/services/ProgressStore';
+import { SettingsStore } from '../../src/services/SettingsStore';
+import { AudioService, type SoundName } from '../../src/services/AudioService';
+import { DESTINATIONS } from '../../src/domain/destinations';
+import { giftFor } from '../../src/domain/gifts';
+import { MemStorage } from '../helpers/MemStorage';
+
+function harness() {
+  let now = 10_000;
+  const storage = new MemStorage();
+  const sounds: SoundName[] = [];
+  const audio = new AudioService(() => null);
+  audio.play = (n: SoundName) => { sounds.push(n); };
+  const input = { start() {}, stop() {}, calibrate() {}, poll: () => 0 as const };
+  const app = createApp({
+    now: () => now, progress: new ProgressStore(storage), settings: new SettingsStore(storage), audio,
+    wakeLock: { acquire: async () => {}, release: async () => {} },
+    makeInput: async () => ({ input, tiltInput: null }), seed: () => 7,
+  });
+  app.input = { input, tiltInput: null };
+  const run = (s: number) => { for (let i = 0; i < Math.round(s * 30); i++) { now += 1000 / 30; app.scenes.current!.update(1 / 30); } };
+  const down = (x: number, y: number) => { now += 500; app.scenes.current!.onPointer?.(x, y, 'down'); };
+  return { app, sounds, run, down };
+}
+
+describe('horn in the ride', () => {
+  it('a tap anywhere honks', () => {
+    const h = harness(); h.app.nav.ride(); h.run(0.5);
+    h.down(270, 300);
+    expect(h.sounds).toContain('horn');
+  });
+  it('honks at most once per cooldown (no noise when a child hammers the screen)', () => {
+    const h = harness(); h.app.nav.ride(); h.run(0.5);
+    const scene = h.app.scenes.current as RideScene;
+    for (let i = 0; i < 5; i++) scene.onPointer(270, 300, 'down');
+    expect(h.sounds.filter(s => s === 'horn')).toHaveLength(1);
+    h.run(HORN_COOLDOWN_S + 0.05);
+    scene.onPointer(270, 300, 'down');
+    expect(h.sounds.filter(s => s === 'horn')).toHaveLength(2);
+  });
+  it('a paused ride does not honk', () => {
+    const h = harness(); h.app.nav.ride(); h.run(0.5);
+    const scene = h.app.scenes.current as RideScene;
+    scene.onPause(); scene.onPointer(10, 10, 'down');
+    expect(h.sounds).not.toContain('horn');
+  });
+});
+
+describe('gift on arrival', () => {
+  it('every destination has its own gift', () => {
+    const gifts = DESTINATIONS.map(giftFor);
+    expect(new Set(gifts).size).toBe(DESTINATIONS.length);
+  });
+  it('after the stars a gift box appears; buttons only after it is opened', () => {
+    const h = harness(); h.app.nav.arrival({ stars: 2, destination: 'beach' });
+    const a = h.app.scenes.current as ArrivalScene;
+    expect(a.giftState).toBe('hidden');
+    h.run(2);
+    expect(a.giftState).toBe('closed');
+    expect(a.buttonsVisible).toBe(false);
+  });
+  it('tapping the box opens it with a gift sound', () => {
+    const h = harness(); h.app.nav.arrival({ stars: 2, destination: 'beach' });
+    const a = h.app.scenes.current as ArrivalScene; h.run(2);
+    h.down(a.giftBox.x + a.giftBox.w / 2, a.giftBox.y + a.giftBox.h / 2);
+    expect(a.giftState).toBe('open');
+    expect(h.sounds).toContain('gift');
+    h.run(1.5);
+    expect(a.buttonsVisible).toBe(true);
+  });
+  it('opens by itself if nobody taps it', () => {
+    const h = harness(); h.app.nav.arrival({ stars: 2, destination: 'beach' });
+    const a = h.app.scenes.current as ArrivalScene; h.run(6);
+    expect(a.giftState).toBe('open');
+  });
+  it('rest still follows the third ride', () => {
+    const h = harness();
+    for (let i = 1; i <= 3; i++) { h.app.nav.arrival({ stars: 3 }); h.run(12); }
+    expect(h.app.scenes.current).toBeInstanceOf(RestScene);
+  });
+});

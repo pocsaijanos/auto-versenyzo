@@ -79,7 +79,7 @@ export function landmark(c: CanvasRenderingContext2D, dest: DestinationId, y: nu
 }
 
 export class RideRenderer {
-  render(c: CanvasRenderingContext2D, s: RideSession, shakePx = 0, surgePx = 0): void {
+  render(c: CanvasRenderingContext2D, s: RideSession, shakePx = 0, surgePx = 0, sinceHornS = Infinity): void {
     const dest = s.destination, sc = SCENERY[dest], scroll = s.scrollPx;
     c.fillStyle = sc.ground; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 16; i++) {
@@ -118,6 +118,12 @@ export class RideRenderer {
       c.lineCap = 'butt';
     }
     drawVehicle(c, s.vehicle, s.player.x + shakePx, CONFIG.playerY + surgePx, VEHICLE_SCALE);
+    if (sinceHornS >= 0 && sinceHornS < 0.5) { // dudálás: két halvány hanghullám-ív az autó előtt
+      const a = 0.5 * (1 - sinceHornS / 0.5), cy = CONFIG.playerY + surgePx - 70;
+      c.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; c.lineWidth = 5; c.lineCap = 'round';
+      for (const r of [18, 34]) { c.beginPath(); c.arc(s.player.x + shakePx, cy + 30, r + sinceHornS * 30, -Math.PI * 0.75, -Math.PI * 0.25); c.stroke(); }
+      c.lineCap = 'butt';
+    }
 
     drawStarBar(c, s.starsCollected / RIDE_STAR_BAR_MAX);
     this.progressTrack(c, s.progress);

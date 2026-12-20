@@ -210,3 +210,7 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 - Csillagnál: rövid előrelendülés (max 16 px, 0,5 s), emelkedő „suhanás” hang a csilingelés mellé, gyorsabb sebességkövetés (speedEaseS 0,25).
 - Sebességvonalak az úton és szélcsík az autó mögött; számuk/hosszuk/átlátszatlanságuk a sebességgel nő (alpha ≤ 0,4, villogás nélkül).
 - Hang: hangerők 0,12–0,35 csúcs (zene 0,08); minden érintés-felengedés újraéleszti az AudioContextet (iOS „interrupted” állapot); `navigator.audioSession.type = 'playback'` (iOS némító kapcsoló).
+
+### 11.y Dudálás és ajándék
+- Menet közben bárhová koppintva barátságos „tü-tü” dudálás (legfeljebb 0,6 s-onként), halvány hanghullám-ívekkel az autó előtt. Döntéses irányításnál az érintés már nem kormányoz (csak dudál); döntés nélkül marad az érintéses sávváltás.
+- Érkezéskor a csillagok (és az esetleges új jármű) után ajándékdoboz jelenik meg; koppintásra – vagy 3 s után magától – kinyílik, és a célhoz illő meglepetés bújik elő (tanya: csibe, tengerpart: kagyló, játszótér: lufi, nagymama: süti, erdő: sün). A gombok ezután jelennek meg.

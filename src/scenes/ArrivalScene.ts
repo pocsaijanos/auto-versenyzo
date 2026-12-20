@@ -9,10 +9,17 @@ import { landmark, SCENERY } from '../render/RideRenderer';
 import { CONFIG } from '../config/gameConfig';
 import type { DestinationId } from '../domain/destinations';
 import type { AppContext } from './AppContext';
+import { giftFor } from '../domain/gifts';
+import { drawGift, drawGiftBox } from '../render/gifts';
 
 export type RideResult = { stars: number; destination?: DestinationId };
 
 const STAR_STEP_S = 0.3, SHOWCASE_S = 2.2, REST_DELAY_S = 1.5;
+/** Ajándék: ha senki nem nyúl hozzá, ennyi idő után magától kinyílik; utána ennyivel jönnek a gombok. */
+const GIFT_AUTO_OPEN_S = 3, AFTER_GIFT_S = 1;
+const GIFT_X = W / 2 + 150, GIFT_Y = H * 0.62;
+
+export type GiftState = 'hidden' | 'closed' | 'open';
 
 export class ArrivalScene implements Scene {
   readonly newVehicle: VehicleId | null;
@@ -24,6 +31,9 @@ export class ArrivalScene implements Scene {
   private t = 0;
   private shown = 0;
   private left = false;
+  private openedAt = Infinity;
+  /** Nagy, gyerekujjnak kényelmes érintési terület a doboz körül. */
+  readonly giftBox = { x: GIFT_X - 95, y: GIFT_Y - 90, w: 190, h: 170 };
 
   constructor(private readonly app: AppContext, readonly result: RideResult) {
     const p = app.progress.load();
@@ -41,7 +51,16 @@ export class ArrivalScene implements Scene {
 
   private get starsDoneAt(): number { return 0.8 + this.result.stars * STAR_STEP_S; }
   private get animDoneAt(): number { return this.starsDoneAt + (this.newVehicle ? SHOWCASE_S : 0); }
-  private get buttonsVisible(): boolean { return !this.restDue && this.t >= this.animDoneAt; }
+  private get giftAt(): number { return this.animDoneAt; }
+  get giftState(): GiftState { return this.t < this.giftAt ? 'hidden' : this.t >= this.openedAt ? 'open' : 'closed'; }
+  private get settledAt(): number { return this.openedAt + AFTER_GIFT_S; }
+  get buttonsVisible(): boolean { return !this.restDue && this.t >= this.settledAt; }
+
+  private openGift(): void {
+    if (this.giftState !== 'closed') return;
+    this.openedAt = this.t;
+    this.app.audio.play('gift');
+  }
 
   update(dt: number): void {
     const prev = this.t;
@@ -49,7 +68,8 @@ export class ArrivalScene implements Scene {
     const n = Math.max(0, Math.min(this.result.stars, Math.floor((this.t - 0.8) / STAR_STEP_S) + 1));
     if (this.t >= 0.8 && n > this.shown) { this.shown = n; this.app.audio.play('tap'); }
     if (this.newVehicle && prev < this.starsDoneAt && this.t >= this.starsDoneAt) this.app.audio.play('unlock');
-    if (this.restDue && !this.left && this.t >= this.animDoneAt + REST_DELAY_S) { this.left = true; this.app.nav.rest(); }
+    if (this.giftState === 'closed' && this.t >= this.giftAt + GIFT_AUTO_OPEN_S) this.openGift();
+    if (this.restDue && !this.left && this.t >= this.settledAt + REST_DELAY_S) { this.left = true; this.app.nav.rest(); }
   }
 
   render(c: CanvasRenderingContext2D): void {
@@ -71,6 +91,12 @@ export class ArrivalScene implements Scene {
       c.fillStyle = `rgba(255,250,242,${0.9 * e})`; rr(c, 70, 150, W - 140, 300, 40); c.fill();
       drawVehicle(c, this.newVehicle, W / 2, 300 - (1 - e) * 60, 2.6 * e + 0.01);
     }
+    if (this.giftState !== 'hidden') {
+      const k = Math.min(1, (this.t - this.giftAt) / 0.5), drop = (1 - (1 - k) ** 3);
+      const lid = this.giftState === 'open' ? Math.min(1, (this.t - this.openedAt) / 0.5) : 0;
+      drawGiftBox(c, GIFT_X, GIFT_Y - (1 - drop) * 80, lid);
+      if (lid > 0) drawGift(c, giftFor(this.result.destination ?? 'farm'), GIFT_X, GIFT_Y - 60 - lid * 70, 0.4 + 0.6 * lid);
+    }
     if (this.buttonsVisible) {
       drawButton(c, this.againButton, P.green);
       drawButton(c, this.garageButton, P.blue);
@@ -78,7 +104,9 @@ export class ArrivalScene implements Scene {
   }
 
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
-    if (type !== 'down' || !this.buttonsVisible) return;
+    if (type !== 'down') return;
+    if (this.giftState === 'closed' && hit(this.giftBox, x, y)) { this.openGift(); return; }
+    if (!this.buttonsVisible) return;
     if (hit(this.againButton, x, y)) { this.app.audio.play('tap'); this.app.nav.ride(); }
     else if (hit(this.garageButton, x, y)) { this.app.audio.play('tap'); this.app.nav.garage(); }
   }

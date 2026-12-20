@@ -24,6 +24,8 @@ const shots = [
   ['ride-maxspeed', '?scene=ride&dest=farm&t=2&boost=7'],
   ['ride-arriving', '?scene=ride&dest=grandma&t=181.3'],
   ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
+  ['arrival-gift-closed', '?scene=arrival&stars=10&got=3&t=2.6&dest=farm'],
+  ...['beach', 'playground', 'grandma', 'forest'].map(d => [`arrival-gift-${d}`, `?scene=arrival&stars=10&got=3&t=6&dest=${d}`]),
   ['arrival-buttons', '?scene=arrival&stars=10&got=3&t=6&dest=farm'],
   ['rest', '?scene=rest'],
   ['settings', '?scene=settings'],

@@ -216,8 +216,8 @@ export async function createInput(
 ): Promise<{ input: CompositeInput; tilt: boolean; tiltInput: TiltInput | null }> {
   const perm = await askPermission(win);
   const tiltInput = perm === 'granted' ? new TiltInput(win, steering) : null;
-  const parts: InputProvider[] = [new TouchInput(canvas), new KeyboardInput(win)];
-  if (tiltInput) parts.unshift(tiltInput);
+  // Döntéses irányításnál az érintés nem kormányoz: menet közben a koppintás dudál.
+  const parts: InputProvider[] = tiltInput ? [tiltInput, new KeyboardInput(win)] : [new TouchInput(canvas), new KeyboardInput(win)];
   const input = new CompositeInput(parts);
   input.start();
   return { input, tilt: tiltInput != null, tiltInput };
