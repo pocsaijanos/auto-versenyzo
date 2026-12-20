@@ -2,7 +2,7 @@ import { CONFIG } from '../config/gameConfig';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
 
-export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'swap' | 'none';
+export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'swap' | 'horn' | 'none';
 export type Button = { x: number; y: number; w: number; h: number; icon: Icon; label?: string };
 
 /** Középpont köré épített gomb; sosem kisebb, mint a minimális érintési cél. */
@@ -43,6 +43,13 @@ export function drawIcon(c: CanvasRenderingContext2D, icon: Icon, cx: number, cy
     case 'swap':
       c.beginPath(); c.moveTo(-s * 0.32, -s * 0.12); c.lineTo(s * 0.32, -s * 0.12); c.moveTo(s * 0.14, -s * 0.3); c.lineTo(s * 0.32, -s * 0.12); c.lineTo(s * 0.14, s * 0.06);
       c.moveTo(s * 0.32, s * 0.18); c.lineTo(-s * 0.32, s * 0.18); c.moveTo(-s * 0.14, 0); c.lineTo(-s * 0.32, s * 0.18); c.lineTo(-s * 0.14, s * 0.36); c.stroke(); break;
+    case 'horn': // gumilabdás duda: labda, cső, tölcsér + két hanghullám
+      circle(c, -s * 0.3, 0, s * 0.15, color);
+      c.fillRect(-s * 0.2, -s * 0.05, s * 0.22, s * 0.1);
+      c.beginPath(); c.moveTo(0, -s * 0.06); c.lineTo(s * 0.2, -s * 0.22); c.lineTo(s * 0.2, s * 0.22); c.lineTo(0, s * 0.06); c.closePath(); c.fill();
+      c.lineWidth = s * 0.07;
+      for (const r of [0.12, 0.24]) { c.beginPath(); c.arc(s * 0.22, 0, s * r, -0.7, 0.7); c.stroke(); }
+      break;
     case 'none': break;
   }
   c.restore();

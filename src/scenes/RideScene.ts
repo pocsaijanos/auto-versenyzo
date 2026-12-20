@@ -27,6 +27,8 @@ export function soundsFor(type: 'star' | 'bump'): SoundName[] {
 export class RideScene implements Scene {
   readonly session: RideSession;
   readonly resumeButton = makeButton('play', W / 2, H / 2, 160);
+  /** Dudagomb a bal alsó sarokban, az úton kívül (hüvelykujjal elérhető, nem takarja a forgalmat). */
+  readonly hornButton = makeButton('horn', 56, H - 110, 100);
   private readonly renderer = new RideRenderer();
   private paused = false;
   private shakeT = Infinity;
@@ -66,6 +68,7 @@ export class RideScene implements Scene {
 
   render(c: CanvasRenderingContext2D): void {
     this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT), this.hornT);
+    drawButton(c, this.hornButton, P.blue);
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);
       drawButton(c, this.resumeButton, P.green);
@@ -75,7 +78,11 @@ export class RideScene implements Scene {
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
     if (type !== 'down') return;
     if (!this.paused) {
-      if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); }
+      if (hit(this.hornButton, x, y)) {
+        if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); }
+      } else {
+        this.session.steer(x < W / 2 ? -1 : 1); // érintéses sávváltás: bal/jobb képernyőfél
+      }
       return;
     }
     if (!hit(this.resumeButton, x, y)) return;

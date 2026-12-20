@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { TiltInput, TouchInput, KeyboardInput, CompositeInput, createInput, gravityTiltDeg, gammaTiltDeg } from '../../src/input/InputProvider';
+import { TiltInput, KeyboardInput, CompositeInput, createInput, gravityTiltDeg, gammaTiltDeg } from '../../src/input/InputProvider';
 import { LaneSteering } from '../../src/domain/LaneSteering';
 
 const deg = Math.PI / 180, G = 9.81;
@@ -69,24 +69,7 @@ describe('TiltInput', () => {
   });
 });
 
-describe('TouchInput / KeyboardInput', () => {
-  it('touch on the left half steers left once', () => {
-    const c = document.createElement('canvas');
-    Object.defineProperty(c, 'getBoundingClientRect', { value: () => ({ left: 0, top: 0, width: 400, height: 800 }) });
-    const ti = new TouchInput(c); ti.start();
-    c.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 50, clientY: 400 }));
-    expect(ti.poll()).toBe(-1); expect(ti.poll()).toBe(0);
-    c.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 350, clientY: 400 }));
-    expect(ti.poll()).toBe(1);
-    ti.stop();
-  });
-  it('calibrate clears a pending intent', () => {
-    const c = document.createElement('canvas');
-    Object.defineProperty(c, 'getBoundingClientRect', { value: () => ({ left: 0, top: 0, width: 400, height: 800 }) });
-    const ti = new TouchInput(c); ti.start();
-    c.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 50, clientY: 400 }));
-    ti.calibrate(); expect(ti.poll()).toBe(0); ti.stop();
-  });
+describe('KeyboardInput / CompositeInput', () => {
   it('arrow keys steer', () => {
     const k = new KeyboardInput(window); k.start();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -105,23 +88,23 @@ describe('TouchInput / KeyboardInput', () => {
 describe('createInput', () => {
   const canvas = () => document.createElement('canvas');
   it('falls back to touch when permission denied', async () => {
-    const r = await createInput(window, canvas(), new LaneSteering(12), async () => 'denied');
+    const r = await createInput(window, new LaneSteering(12), async () => 'denied');
     expect(r.tilt).toBe(false);
     expect(r.input).toBeInstanceOf(CompositeInput);
   });
   it('falls back to touch when unsupported', async () => {
-    const r = await createInput(window, canvas(), new LaneSteering(12), async () => 'unsupported');
+    const r = await createInput(window, new LaneSteering(12), async () => 'unsupported');
     expect(r.tilt).toBe(false);
   });
-  it('with tilt, a screen tap does not steer (in the ride a tap honks instead)', async () => {
+  it('screen taps are not an input source here (the ride scene handles touch steering and the horn button)', async () => {
     const c = canvas();
-    const r = await createInput(window, c, new LaneSteering(12), async () => 'granted');
+    const r = await createInput(window, new LaneSteering(12), async () => 'granted');
     c.dispatchEvent(Object.assign(new Event('pointerdown'), { clientX: 0, clientY: 0 }));
     expect(r.input.poll()).toBe(0);
     r.input.stop();
   });
   it('uses tilt plus keyboard when granted', async () => {
-    const r = await createInput(window, canvas(), new LaneSteering(12), async () => 'granted');
+    const r = await createInput(window, new LaneSteering(12), async () => 'granted');
     expect(r.tilt).toBe(true);
     motion(window, 15);
     expect(r.input.poll()).toBe(1);

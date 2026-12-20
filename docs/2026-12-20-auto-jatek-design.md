@@ -212,5 +212,5 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 - Hang: hangerők 0,12–0,35 csúcs (zene 0,08); minden érintés-felengedés újraéleszti az AudioContextet (iOS „interrupted” állapot); `navigator.audioSession.type = 'playback'` (iOS némító kapcsoló).
 
 ### 11.y Dudálás és ajándék
-- Menet közben bárhová koppintva barátságos „tü-tü” dudálás (legfeljebb 0,6 s-onként), halvány hanghullám-ívekkel az autó előtt. Döntéses irányításnál az érintés már nem kormányoz (csak dudál); döntés nélkül marad az érintéses sávváltás.
+- Dudálás a bal alsó, úton kívüli kék dudagombbal (ikon: gumilabdás duda), legfeljebb 0,6 s-onként, halvány hanghullám-ívekkel az autó előtt. A képernyő többi részén az érintés továbbra is sávot vált (bal/jobb fél) – döntéssel együtt is. Az érintéses kormányzást a menet-jelenet kezeli logikai koordinátákban (a korábbi, nyers canvas-eseményre figyelő TouchInput megszűnt).
 - Érkezéskor a csillagok (és az esetleges új jármű) után ajándékdoboz jelenik meg; koppintásra – vagy 3 s után magától – kinyílik, és a célhoz illő meglepetés bújik elő (tanya: csibe, tengerpart: kagyló, játszótér: lufi, nagymama: süti, erdő: sün). A gombok ezután jelennek meg.

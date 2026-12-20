@@ -153,16 +153,6 @@ abstract class QueuedInput implements InputProvider {
   poll(): SteerIntent { const p = this.pending; this.pending = 0; return p; }
 }
 
-/** Érintés a vászon bal/jobb felén → egy sáv balra/jobbra. */
-export class TouchInput extends QueuedInput {
-  constructor(private readonly el: HTMLElement) { super(); }
-  private readonly onDown = (e: Event) => {
-    const p = e as PointerEvent, r = this.el.getBoundingClientRect();
-    this.pending = p.clientX - r.left < r.width / 2 ? -1 : 1;
-  };
-  start(): void { this.el.addEventListener('pointerdown', this.onDown); }
-  stop(): void { this.el.removeEventListener('pointerdown', this.onDown); }
-}
 
 /** ←/→ (asztali fejlesztéshez). */
 export class KeyboardInput extends QueuedInput {
@@ -207,17 +197,17 @@ export async function requestTiltPermission(win: Window): Promise<TiltPermission
 
 
 /**
- * Összerakja a bemenetet. Érintés és billentyűzet mindig működik; döntés csak engedéllyel.
- * Ha az engedélyt megtagadják vagy nincs szenzor, a játék érintéssel ugyanúgy játszható.
+ * Összerakja a bemenetet: billentyűzet mindig, döntés csak engedéllyel.
+ * Érintéssel (a menet-jelenetben) mindig lehet sávot váltani, így engedély nélkül is játszható.
  */
 export async function createInput(
-  win: Window, canvas: HTMLElement, steering: LaneSteering,
+  win: Window, steering: LaneSteering,
   askPermission: (w: Window) => Promise<TiltPermission> = requestTiltPermission,
 ): Promise<{ input: CompositeInput; tilt: boolean; tiltInput: TiltInput | null }> {
   const perm = await askPermission(win);
   const tiltInput = perm === 'granted' ? new TiltInput(win, steering) : null;
-  // Döntéses irányításnál az érintés nem kormányoz: menet közben a koppintás dudál.
-  const parts: InputProvider[] = tiltInput ? [tiltInput, new KeyboardInput(win)] : [new TouchInput(canvas), new KeyboardInput(win)];
+  // Az érintéses sávváltást és a dudagombot a menet-jelenet kezeli (logikai koordinátákban).
+  const parts: InputProvider[] = tiltInput ? [tiltInput, new KeyboardInput(win)] : [new KeyboardInput(win)];
   const input = new CompositeInput(parts);
   input.start();
   return { input, tilt: tiltInput != null, tiltInput };
