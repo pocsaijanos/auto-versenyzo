@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autós játék – látványvázlat</title>
+<style>
+  :root { --bg:#f4efe6; --ink:#5b5a57; }
+  body { margin:0; background:var(--bg); font-family: system-ui, sans-serif; color:var(--ink); }
+  header { padding:20px 28px 0; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
+  p.note { margin:0; font-size:14px; opacity:.8; }
+  .wrap { display:flex; flex-wrap:wrap; gap:36px; padding:24px 28px 40px; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { font-size:13px; margin-top:8px; text-align:center; opacity:.8; }
+  .phone { border-radius:28px; padding:10px; background:#d9d2c5; box-shadow:0 6px 20px rgba(0,0,0,.08); }
+  canvas { display:block; border-radius:20px; }
+  .ctrl { margin-top:10px; text-align:center; font-size:13px; }
+  button { font:inherit; padding:6px 12px; border-radius:10px; border:1px solid #c9c1b2; background:#fffaf2; color:var(--ink); cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Látványvázlat – pálya, garázs, járművek</h1>
+  <p class="note">Eldobható mockup a tervezési dokumentum 4. pontja alapján. A menet nézetben ←/→ billentyűvel vagy a pályára kattintva lehet sávot váltani.</p>
+</header>
+<div class="wrap">
+  <figure><div class="phone"><canvas id="ride" width="360" height="640"></canvas></div>
+    <figcaption>Menet (3 sáv, csillagsáv, haladásjelző)</figcaption>
+    <div class="ctrl"><button id="toggle">Szünet</button></div></figure>
+  <figure><div class="phone"><canvas id="garage" width="360" height="640"></canvas></div>
+    <figcaption>Garázs (feloldott + zárt sziluettek)</figcaption></figure>
+  <figure><div class="phone"><canvas id="cars" width="360" height="640"></canvas></div>
+    <figcaption>Mind a 8 jármű</figcaption></figure>
+</div>
+<script>
+const P = {
+  grass:'#cfe3c4', grassDot:'#bcd6b0', road:'#a9b4bf', roadEdge:'#e9e4da', lane:'#eef0f1',
+  star:'#f5d37a', starEdge:'#e2b955', ink:'#5b5a57', glass:'#d8e7ef', wheel:'#6d6f73',
+  shadow:'rgba(60,60,60,.12)', panel:'#fffaf2', lock:'#cfc8bb'
+};
+const VEHICLES = [
+  { name:'Kisautó',     body:'#8fb8de', kind:'car' },
+  { name:'Tűzoltóautó', body:'#e59a8c', kind:'fire' },
+  { name:'Busz',        body:'#f2cf7e', kind:'bus' },
+  { name:'Traktor',     body:'#9cc69b', kind:'tractor' },
+  { name:'Mentő',       body:'#f3f1ec', kind:'ambulance' },
+  { name:'Kukásautó',   body:'#a8bfa3', kind:'garbage' },
+  { name:'Rendőrautó',  body:'#f3f1ec', kind:'police' },
+  { name:'Fagyiskocsi', body:'#f2bfd0', kind:'icecream' },
+];
+
+function rr(c,x,y,w,h,r){ c.beginPath(); c.roundRect(x,y,w,h,r); }
+function wheels(c,w,h,big,col){
+  c.fillStyle=col||P.wheel;
+  const ww=big?10:7, wh=big?20:14;
+  [[-w/2-ww/2+2, -h*0.32],[w/2-ww/2-2,-h*0.32],[-w/2-ww/2+2,h*0.22],[w/2-ww/2-2,h*0.22]]
+    .forEach(([x,y],i)=>{ const bw = (big&&i>1)?ww+4:ww, bh=(big&&i>1)?wh+8:wh;
+      rr(c,x-(bw-ww)/2,y,bw,bh,3); c.fill(); });
+}
+// Felülnézeti jármű, középpont (0,0), felfelé néz. Méret: w×h
+function drawVehicle(c, v, x, y, scale=1, locked=false){
+  c.save(); c.translate(x,y); c.scale(scale,scale);
+  const long = ['bus','fire','garbage'].includes(v.kind);
+  const w = 40, h = long?84:64;
+  // árnyék
+  c.fillStyle=P.shadow; rr(c,-w/2+3,-h/2+5,w,h,12); c.fill();
+  if(locked){ wheels(c,w,h,v.kind==='tractor','#bdb5a7'); c.fillStyle=P.lock; rr(c,-w/2,-h/2,w,h,12); c.fill();
+    c.restore(); return; }
+  wheels(c,w,h,v.kind==='tractor');
+  c.fillStyle=v.body; rr(c,-w/2,-h/2,w,h,12); c.fill();
+  c.strokeStyle='rgba(0,0,0,.08)'; c.lineWidth=2; c.stroke();
+  c.fillStyle=P.glass;
+  switch(v.kind){
+    case 'car': case 'police': case 'ambulance': case 'icecream':
+      rr(c,-w/2+6,-h/2+12,w-12,12,5); c.fill();        // szélvédő
+      rr(c,-w/2+7,h/2-16,w-14,8,4); c.fill();          // hátsó ablak
+      break;
+    case 'fire': case 'garbage':
+      rr(c,-w/2+6,-h/2+8,w-12,12,5); c.fill(); break;
+    case 'bus':
+      rr(c,-w/2+6,-h/2+8,w-12,10,4); c.fill();
+      for(let i=0;i<5;i++){ rr(c,-w/2+8,-h/2+24+i*11,w-16,6,3); c.fill(); }
+      break;
+    case 'tractor':
+      rr(c,-w/2+8,h*0.02,w-16,20,5); c.fill(); break;   // fülke hátul
+  }
+  // jellemző részletek
+  if(v.kind==='fire'){ c.strokeStyle='#f3f1ec'; c.lineWidth=3;
+    c.beginPath(); c.moveTo(-7,-h/2+26); c.lineTo(-7,h/2-8); c.moveTo(7,-h/2+26); c.lineTo(7,h/2-8);
+    for(let yy=-h/2+30; yy<h/2-8; yy+=9){ c.moveTo(-7,yy); c.lineTo(7,yy);} c.stroke(); }
+  if(v.kind==='ambulance'){ c.fillStyle='#e59a8c'; c.fillRect(-3,-4,6,18); c.fillRect(-9,2,18,6);
+    c.fillStyle='#a9cbe8'; rr(c,-8,-h/2+3,16,6,3); c.fill(); }
+  if(v.kind==='police'){ c.fillStyle='#8fb8de'; c.fillRect(-w/2,-2,w,10);
+    c.fillStyle='#a9cbe8'; rr(c,-10,-6,9,6,2); c.fill(); c.fillStyle='#ecb3b3'; rr(c,1,-6,9,6,2); c.fill(); }
+  if(v.kind==='garbage'){ c.strokeStyle='rgba(0,0,0,.12)'; c.lineWidth=2;
+    for(let yy=-h/2+28; yy<h/2-6; yy+=8){ c.beginPath(); c.moveTo(-w/2+5,yy); c.lineTo(w/2-5,yy); c.stroke(); } }
+  if(v.kind==='tractor'){ c.fillStyle='#7aa679'; rr(c,-w/2+8,-h/2+4,w-16,24,6); c.fill();
+    c.fillStyle='#e8e2d4'; c.beginPath(); c.arc(9,-h/2+12,4,0,Math.PI*2); c.fill(); } // kipufogó
+  if(v.kind==='icecream'){ c.fillStyle='#f5d9a8'; c.beginPath(); c.moveTo(-6,0); c.lineTo(6,0); c.lineTo(0,14); c.fill();
+    c.fillStyle='#fff3f7'; c.beginPath(); c.arc(0,-2,7,0,Math.PI*2); c.fill(); }
+  c.restore();
+}
+function starShape(c,x,y,r){ c.beginPath();
+  for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rad=i%2?r*0.48:r; c.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad); }
+  c.closePath(); c.fillStyle=P.star; c.fill(); c.strokeStyle=P.starEdge; c.lineWidth=2; c.lineJoin='round'; c.stroke(); }
+
+function setupHiDPI(cv){ const d=window.devicePixelRatio||1, w=cv.width, h=cv.height;
+  cv.style.width=w+'px'; cv.style.height=h+'px'; cv.width=w*d; cv.height=h*d;
+  const c=cv.getContext('2d'); c.scale(d,d); return [c,w,h]; }
+
+// ---------- MENET ----------
+const [rc,RW,RH] = setupHiDPI(document.getElementById('ride'));
+const ROAD_X=70, ROAD_W=220, LANE_W=ROAD_W/3;
+const laneX = i => ROAD_X + LANE_W*(i+0.5);
+let scroll=0, running=true, t=0;
+let player={lane:1, x:laneX(1)};
+const traffic=[ {lane:0,y:120,v:VEHICLES[2]}, {lane:2,y:-120,v:VEHICLES[3]}, {lane:1,y:-380,v:VEHICLES[5]} ];
+const stars=[ {lane:2,y:260},{lane:0,y:-40},{lane:1,y:-240},{lane:2,y:-500} ];
+let collected=6;
+const trees = Array.from({length:10},(_,i)=>({side:i%2,y:i*80, r:14+(i*7)%8}));
+
+function drawRide(){
+  const c=rc;
+  c.fillStyle=P.grass; c.fillRect(0,0,RW,RH);
+  // fák / bokrok a szélén
+  trees.forEach(tr=>{ const yy=((tr.y+scroll)%800)-80; const xx= tr.side? RW-34 : 34;
+    c.fillStyle=P.grassDot; c.beginPath(); c.arc(xx,yy,tr.r,0,Math.PI*2); c.fill(); });
+  // út
+  c.fillStyle=P.roadEdge; c.fillRect(ROAD_X-6,0,ROAD_W+12,RH);
+  c.fillStyle=P.road; c.fillRect(ROAD_X,0,ROAD_W,RH);
+  c.strokeStyle=P.lane; c.lineWidth=4; c.setLineDash([26,26]); c.lineDashOffset=-scroll;
+  for(let i=1;i<3;i++){ c.beginPath(); c.moveTo(ROAD_X+LANE_W*i,0); c.lineTo(ROAD_X+LANE_W*i,RH); c.stroke(); }
+  c.setLineDash([]);
+  // csillagok
+  stars.forEach(s=>{ const yy=s.y; if(yy>-30&&yy<RH+30) starShape(c,laneX(s.lane),yy,13); });
+  // forgalom
+  traffic.forEach(o=> drawVehicle(c,o.v,laneX(o.lane),o.y,0.95));
+  // játékos
+  drawVehicle(c,VEHICLES[0],player.x,RH-110,1);
+  // felső csillagsáv
+  c.fillStyle='rgba(255,250,242,.92)'; rr(c,14,14,RW-28,40,20); c.fill();
+  starShape(c,38,34,11);
+  c.fillStyle='#ece4d4'; rr(c,58,26,RW-88,16,8); c.fill();
+  c.fillStyle=P.star; rr(c,58,26,(RW-88)*(collected/15),16,8); c.fill();
+  // haladásjelző (jobb szél)
+  const px=RW-14, top=84, bot=RH-40;
+  c.strokeStyle='rgba(91,90,87,.25)'; c.lineWidth=4; c.lineCap='round';
+  c.beginPath(); c.moveTo(px,top); c.lineTo(px,bot); c.stroke();
+  c.fillStyle='#e59a8c'; c.fillRect(px-1,top-18,2,18); c.beginPath(); c.moveTo(px+1,top-18); c.lineTo(px+12,top-13); c.lineTo(px+1,top-8); c.fill();
+  const prog=(t/60)%1; c.fillStyle='#8fb8de'; rr(c,px-5,bot-(bot-top)*prog-7,10,14,4); c.fill();
+}
+function stepRide(dt){
+  const speed=90; // px/s – nyugodt tempó
+  scroll+=speed*dt; t+=dt;
+  traffic.forEach(o=>{ o.y+=speed*0.45*dt; if(o.y>RH+80){ o.y=-180; o.lane=(o.lane+1)%3; } });
+  stars.forEach(s=>{ s.y+=speed*dt;
+    if(Math.abs(s.y-(RH-110))<24 && s.lane===player.lane){ s.y=-420; s.lane=(s.lane+2)%3; collected=(collected+1)%16; }
+    if(s.y>RH+40){ s.y=-420; s.lane=(s.lane+1)%3; } });
+  // sima sávváltás (easing)
+  player.x += (laneX(player.lane)-player.x)*Math.min(1,dt*10);
+}
+let last=performance.now();
+function loop(now){ const dt=Math.min(0.05,(now-last)/1000); last=now; if(running) stepRide(dt); drawRide(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') player.lane=Math.max(0,player.lane-1); if(e.key==='ArrowRight') player.lane=Math.min(2,player.lane+1); });
+document.getElementById('ride').addEventListener('click',e=>{ const r=e.target.getBoundingClientRect();
+  if(e.clientX-r.left<RW/2) player.lane=Math.max(0,player.lane-1); else player.lane=Math.min(2,player.lane+1); });
+document.getElementById('toggle').onclick=e=>{ running=!running; e.target.textContent=running?'Szünet':'Folytatás'; };
+
+// ---------- GARÁZS ----------
+(function(){
+  const [c,W,H]=setupHiDPI(document.getElementById('garage'));
+  c.fillStyle='#efe7d8'; c.fillRect(0,0,W,H);
+  // csillagsáv
+  c.fillStyle=P.panel; rr(c,14,14,W-28,40,20); c.fill(); starShape(c,38,34,11);
+  c.fillStyle='#ece4d4'; rr(c,58,26,W-88,16,8); c.fill(); c.fillStyle=P.star; rr(c,58,26,(W-88)*0.6,16,8); c.fill();
+  // kártyák 2×4
+  const cw=150, ch=110, gx=(W-2*cw)/3;
+  VEHICLES.forEach((v,i)=>{ const col=i%2,row=(i/2)|0, x=gx+col*(cw+gx), y=74+row*(ch+12);
+    const sel=i===0, locked=i>=3;
+    c.fillStyle=P.panel; rr(c,x,y,cw,ch,20); c.fill();
+    if(sel){ c.strokeStyle='#8fb8de'; c.lineWidth=4; c.stroke(); }
+    drawVehicle(c,v,x+cw/2,y+ch/2, ['bus','fire','garbage'].includes(v.kind)?0.95:1.1, locked);
+  });
+  // indulás gomb
+  c.fillStyle='#9cc69b'; rr(c,W/2-70,H-62,140,48,24); c.fill();
+  c.fillStyle='#fffaf2'; c.beginPath(); c.moveTo(W/2-10,H-50); c.lineTo(W/2+14,H-38); c.lineTo(W/2-10,H-26); c.fill();
+  // szülői fogaskerék (kicsi, halvány)
+  c.fillStyle='rgba(91,90,87,.25)'; c.beginPath(); c.arc(W-22,H-22,8,0,Math.PI*2); c.fill();
+})();
+
+// ---------- JÁRMŰVEK ----------
+(function(){
+  const [c,W,H]=setupHiDPI(document.getElementById('cars'));
+  c.fillStyle='#efe7d8'; c.fillRect(0,0,W,H);
+  c.font='13px system-ui'; c.textAlign='center'; c.fillStyle=P.ink;
+  VEHICLES.forEach((v,i)=>{ const col=i%2,row=(i/2)|0, x=90+col*180, y=80+row*150;
+    drawVehicle(c,v,x,y,1.2); c.fillText(`${i+1}. ${v.name}`,x,y+66); });
+})();
+</script>
+</body>
+</html>
