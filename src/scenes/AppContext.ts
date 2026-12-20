@@ -53,7 +53,7 @@ export function createApp(deps: AppDeps): AppContext {
     app.audio.setEnabled(s.sound, s.music);
     app.steering.setThreshold(CONFIG.sensitivityDeg[s.sensitivity]);
     app.input?.tiltInput?.setInvert(s.invertTilt);
-    app.input?.tiltInput?.setSteerAxis(s.steerAxis);
+    app.input?.tiltInput?.setSteerAxis(s.steerAxis, s.steerNeutral);
   };
   app.nav = {
     start: () => app.scenes.go(new StartScene(app)),

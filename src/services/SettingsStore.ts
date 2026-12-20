@@ -11,10 +11,12 @@ export type Settings = {
   invertTilt: boolean;
   /** Betanított kormánytengely (készülék-koordinátában, egységvektor); null: alapértelmezett mérés. */
   steerAxis: readonly [number, number, number] | null;
+  /** A betanításkor rögzített semleges tartás (gravitáció, készülék-koordinátában). */
+  steerNeutral: readonly [number, number, number] | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
-  version: 1, sound: true, music: false, rideSeconds: 180, sensitivity: 'medium', invertTilt: false, steerAxis: null,
+  version: 1, sound: true, music: false, rideSeconds: 180, sensitivity: 'medium', invertTilt: false, steerAxis: null, steerNeutral: null,
 });
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
@@ -35,6 +37,7 @@ export class SettingsStore {
       rideSeconds: v.rideSeconds as RideSeconds, sensitivity: v.sensitivity as Sensitivity,
       // Régebbi mentésben nincs ilyen mező: a többi beállítás ettől még megmarad.
       steerAxis: isAxis(v.steerAxis) ? [v.steerAxis[0], v.steerAxis[1], v.steerAxis[2]] : null,
+      steerNeutral: isAxis(v.steerNeutral) ? [v.steerNeutral[0], v.steerNeutral[1], v.steerNeutral[2]] : null,
     } : { ...DEFAULT_SETTINGS };
   }
 

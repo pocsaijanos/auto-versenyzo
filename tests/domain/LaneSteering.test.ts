@@ -35,3 +35,24 @@ describe('LaneSteering', () => {
     expect(s.update(13)).toBe(1);
   });
 });
+
+describe('LaneSteering rebound guard', () => {
+  it('does not fire the opposite direction on the return swing', () => {
+    const s = new LaneSteering(7);
+    expect(s.update(9, 1 / 60)).toBe(1);
+    // gyors visszahozás középre, kis túllendüléssel balra
+    for (const t of [5, 2, 0, -3, -6, -8, -5, -2, 0]) expect(s.update(t, 1 / 60)).toBe(0);
+  });
+  it('allows the opposite direction after resting in the deadzone', () => {
+    const s = new LaneSteering(7);
+    expect(s.update(9, 1 / 60)).toBe(1);
+    for (let i = 0; i < 20; i++) s.update(0, 1 / 60); // ~0,33 s középen
+    expect(s.update(-8, 1 / 60)).toBe(-1);
+  });
+  it('the same direction re-arms as before (deadzone only)', () => {
+    const s = new LaneSteering(7);
+    expect(s.update(9, 1 / 60)).toBe(1);
+    expect(s.update(1, 1 / 60)).toBe(0);
+    expect(s.update(9, 1 / 60)).toBe(1);
+  });
+});

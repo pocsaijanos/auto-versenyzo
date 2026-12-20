@@ -51,8 +51,42 @@ describe('learned steering', () => {
     t.setSteerAxis(learnSteerAxis(g0, g1));
     send(neutral); t.calibrate();
     send(rotate(neutral, axis, 20)); expect(t.poll()).toBe(1);
-    send(neutral); t.poll();
+    for (let i = 0; i < 20; i++) { send(neutral); t.poll(); } // pihenő középen (visszalendülés-védelem)
     send(rotate(neutral, axis, -20)); expect(t.poll()).toBe(-1);
+    t.stop();
+  });
+});
+
+describe('learned neutral', () => {
+  const send = (g: V) => window.dispatchEvent(Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x: g[0], y: g[1], z: g[2] } }));
+  const axis: V = [0, 0, 1];
+  it('calibrate() at ride start does not move the neutral away from the learned one', () => {
+    const t = new TiltInput(window, new LaneSteering(7)); t.start();
+    const u = learnSteerAxis(neutral, rotate(neutral, axis, 20))!;
+    t.setSteerAxis(u, neutral);
+    send(rotate(neutral, axis, 8)); t.calibrate(); // a gyerek épp ferdén tartja, amikor indul a menet
+    send(neutral); // visszaveszi a megszokott tartást
+    expect(t.poll()).toBe(0);
+    expect(Math.abs(t.tiltDeg()!)).toBeLessThan(1);
+    t.stop();
+  });
+  it('slowly follows a small posture drift while not steering', () => {
+    const t = new TiltInput(window, new LaneSteering(7)); t.start();
+    t.setSteerAxis(learnSteerAxis(neutral, rotate(neutral, axis, 20))!, neutral);
+    const drift = rotate(neutral, axis, 3);
+    send(drift);
+    const first = Math.abs(t.tiltDeg()!);
+    for (let i = 0; i < 300; i++) { send(drift); t.poll(); } // ~5 s
+    expect(first).toBeGreaterThan(1.5);
+    expect(Math.abs(t.tiltDeg()!)).toBeLessThan(0.5);
+    t.stop();
+  });
+  it('does not adapt the neutral while steering (beyond the deadzone)', () => {
+    const t = new TiltInput(window, new LaneSteering(7)); t.start();
+    t.setSteerAxis(learnSteerAxis(neutral, rotate(neutral, axis, 20))!, neutral);
+    const held = rotate(neutral, axis, 15);
+    for (let i = 0; i < 300; i++) { send(held); t.poll(); }
+    expect(t.tiltDeg()!).toBeGreaterThan(8);
     t.stop();
   });
 });

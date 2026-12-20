@@ -71,9 +71,10 @@ describe('steer setup', () => {
     h.run(0.6);
     expect(sc.step).toBe('done');
     expect(h.app.settings.load().steerAxis).not.toBeNull();
+    expect(h.app.settings.load().steerNeutral).toHaveLength(3);
     send(tilted(0)); h.app.input!.input.calibrate();
     send(tilted(20)); expect(h.app.input!.input.poll()).toBe(1);
-    send(tilted(0)); h.app.input!.input.poll();
+    for (let i = 0; i < 20; i++) { send(tilted(0)); h.app.input!.input.poll(); } // pihenő középen
     send(tilted(-20)); expect(h.app.input!.input.poll()).toBe(-1);
     h.app.input!.input.stop();
   });

@@ -47,7 +47,7 @@ export class SteerSetupScene implements Scene {
       if (g && angleDeg(g, this.g0) >= LEARN_MIN_DEG) this.holdT += dt; else this.holdT = 0;
       if (this.holdT >= LEARN_HOLD_S && g) {
         const axis = learnSteerAxis(this.g0, g);
-        if (axis) this.finish(axis);
+        if (axis) this.finish(axis, this.g0);
       }
     } else if (this.step === 'done') {
       // kipróbálás: a kis autó a betanított kormányzással vált sávot
@@ -56,9 +56,11 @@ export class SteerSetupScene implements Scene {
     }
   }
 
-  private finish(axis: Vec): void {
+  private finish(axis: Vec, neutral: Vec): void {
     const s = this.app.settings.load();
-    this.app.settings.save({ ...s, steerAxis: [axis[0], axis[1], axis[2]], invertTilt: false });
+    this.app.settings.save({
+      ...s, steerAxis: [axis[0], axis[1], axis[2]], steerNeutral: [neutral[0], neutral[1], neutral[2]], invertTilt: false,
+    });
     this.app.applySettings();
     this.trySteering.setThreshold(CONFIG.sensitivityDeg[s.sensitivity]);
     this.tilt?.calibrate();

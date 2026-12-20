@@ -1,3 +1,5 @@
+import { CONFIG } from '../config/gameConfig';
+
 export type SteerIntent = -1 | 0 | 1;
 
 /**
@@ -7,20 +9,37 @@ export type SteerIntent = -1 | 0 | 1;
  */
 export class LaneSteering {
   private armed = true;
+  private lastDir: SteerIntent = 0;
+  private restT = 0;
+  private settled = true;
 
-  constructor(private thresholdDeg: number) {}
+  constructor(private thresholdDeg: number, private readonly reboundRestS = CONFIG.reboundRestS) {}
+
+  get deadzoneDeg(): number { return this.thresholdDeg / 2; }
 
   setThreshold(deg: number): void { this.thresholdDeg = deg; }
 
-  reset(): void { this.armed = true; }
+  reset(): void { this.armed = true; this.lastDir = 0; this.restT = 0; this.settled = true; }
 
-  update(tiltDeg: number): SteerIntent {
+  /**
+   * Visszalendülés elleni védelem: egy váltás után az ellenkező irány csak akkor vált,
+   * ha a dőlés előtte legalább `reboundRestS` ideig a holtsávban (középen) pihent.
+   */
+  update(tiltDeg: number, dt = 1 / 60): SteerIntent {
     const mag = Math.abs(tiltDeg);
-    if (this.armed) {
-      if (mag >= this.thresholdDeg) { this.armed = false; return tiltDeg > 0 ? 1 : -1; }
-    } else if (mag < this.thresholdDeg / 2) {
+    if (mag < this.deadzoneDeg) {
       this.armed = true;
+      this.restT += dt;
+      if (this.restT >= this.reboundRestS) this.settled = true;
+    } else {
+      this.restT = 0;
     }
-    return 0;
+    if (!this.armed || mag < this.thresholdDeg) return 0;
+    this.armed = false;
+    const dir: SteerIntent = tiltDeg > 0 ? 1 : -1;
+    if (this.lastDir !== 0 && dir !== this.lastDir && !this.settled) return 0;
+    this.lastDir = dir;
+    this.settled = false;
+    return dir;
   }
 }

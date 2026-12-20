@@ -201,3 +201,7 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 - **Sebesség:** csillagonként +8% sebesség, összeadódva, legfeljebb 1,6× (túlingerlés ellen); ütközéskor sima
   visszaállás az alapsebességre (a korábbi „félsebességre lassulás” helyett). Hangolás: `starSpeedStep`,
   `maxSpeedFactor`, `speedEaseS` a `gameConfig.ts`-ben.
+- **Érzékenyebb döntés:** küszöbök 10° / 7° / 5° (korábban 16° / 12° / 9°), holtsáv = küszöb / 2.
+- **Visszatérés középre ne váltson sávot:** (1) a viszonyítási alap a betanításkor rögzített semleges tartás,
+  nem a menet indításának pillanata; amíg nincs kormányzás, a semleges lassan követi a testtartást;
+  (2) visszalendülés-védelem: sávváltás után ellenkező irányú váltás csak ≥ 0,25 s középen pihenés után.

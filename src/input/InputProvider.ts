@@ -1,3 +1,4 @@
+import { CONFIG } from '../config/gameConfig';
 import type { LaneSteering, SteerIntent } from '../domain/LaneSteering';
 
 export interface InputProvider {
@@ -67,6 +68,7 @@ export class TiltInput implements InputProvider {
   private zero = 0;
   private zeroVec: Vec | null = null;
   private axis: Vec | null = null;
+  private learnedNeutral: Vec | null = null;
   private sign = 1;
 
   constructor(private readonly win: Window, private readonly steering: LaneSteering) {}
@@ -75,8 +77,15 @@ export class TiltInput implements InputProvider {
 
   setInvert(invert: boolean): void { this.sign = invert ? -1 : 1; }
 
-  /** Betanított kormánytengely (null: a képernyő vízszintes tengelye alapján mér). */
-  setSteerAxis(axis: Vec | null): void { this.axis = axis; }
+  /**
+   * Betanított kormánytengely és semleges tartás (null: a képernyő vízszintes tengelye alapján mér).
+   * A semleges tartás lesz a viszonyítási alap, nem a menet indításának pillanata.
+   */
+  setSteerAxis(axis: Vec | null, neutral: Vec | null = null): void {
+    this.axis = axis;
+    this.learnedNeutral = neutral ? norm(neutral) : null;
+    if (this.learnedNeutral) this.zeroVec = this.learnedNeutral;
+  }
 
   /** Az utolsó gravitációs minta (készülék-koordinátában), a betanításhoz. */
   gravity(): Vec | null { return this.gvec; }
@@ -108,7 +117,11 @@ export class TiltInput implements InputProvider {
     this.gvec = null;
   }
 
-  calibrate(): void { this.zero = this.raw() ?? 0; this.zeroVec = this.gvec; this.steering.reset(); }
+  calibrate(): void {
+    this.zero = this.raw() ?? 0;
+    this.zeroVec = this.learnedNeutral ?? (this.gvec ? norm(this.gvec) : null);
+    this.steering.reset();
+  }
 
   /** Kalibrált dőlés fokban (+ = jobbra), vagy null ha még nincs adat. */
   tiltDeg(): number | null {
@@ -119,7 +132,16 @@ export class TiltInput implements InputProvider {
 
   poll(): SteerIntent {
     const t = this.tiltDeg();
-    return t == null ? 0 : this.steering.update(t);
+    if (t == null) return 0;
+    this.followNeutral(t);
+    return this.steering.update(t);
+  }
+
+  /** Amíg nincs kormányzás (holtsávon belül), a semleges tartás lassan követi a testtartás változását. */
+  private followNeutral(t: number): void {
+    if (!this.axis || !this.gvec || !this.zeroVec || Math.abs(t) >= this.steering.deadzoneDeg) return;
+    const g = norm(this.gvec), z = this.zeroVec, a = CONFIG.neutralFollow;
+    this.zeroVec = norm([z[0] + (g[0] - z[0]) * a, z[1] + (g[1] - z[1]) * a, z[2] + (g[2] - z[2]) * a]);
   }
 }
 
