@@ -25,7 +25,8 @@ export class StartScene implements Scene {
   }
 
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
-    if (type !== 'down' || this.busy || !hit(this.playButton, x, y)) return;
+    // 'up': iOS Safari érintésnél csak a pointerup/touchend számít felhasználói gesztusnak (engedély, hang).
+    if (type !== 'up' || this.busy || !hit(this.playButton, x, y)) return;
     this.busy = true;
     void this.begin();
   }

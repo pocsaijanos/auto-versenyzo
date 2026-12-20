@@ -61,6 +61,18 @@ describe('game flow', () => {
     expect(h.app.scenes.current).toBeInstanceOf(GarageScene);
   });
 
+  it('Start reacts on pointer up (iOS only treats touchend/pointerup as a user gesture)', async () => {
+    const h = harness();
+    h.app.nav.start(); h.advance(500);
+    const [x, y] = center((h.app.scenes.current as StartScene).playButton);
+    h.app.scenes.current!.onPointer!(x, y, 'down');
+    await flush();
+    expect(h.calls).not.toContain('makeInput');
+    h.app.scenes.current!.onPointer!(x, y, 'up');
+    await flush();
+    expect(h.calls).toContain('makeInput');
+  });
+
   it('tapping a locked card does not change the selection; an unlocked one does', () => {
     const h = harness(5); // car + fire unlocked
     h.app.nav.garage(); h.advance(500);
