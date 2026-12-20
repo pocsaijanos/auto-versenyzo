@@ -6,7 +6,7 @@ import type { Settings } from '../services/SettingsStore';
 import { fillBg, W } from './common';
 import type { AppContext } from './AppContext';
 
-type Item = { id: string; b: Button; active: (s: Settings) => boolean; apply: (s: Settings) => Settings };
+type Item = { id: string; b: Button; active: (s: Settings) => boolean; apply: (s: Settings) => Settings; go?: () => void };
 
 /** Három egyforma oszlop középpontja (150 széles gombok, 20 px térköz). */
 const col = (i: number) => W / 2 + (i - 1) * 170;
@@ -32,7 +32,7 @@ export class SettingsScene implements Scene {
         id: `sens-${k}`, b: makeButton('none', col(i), row(580), 84, 150, { low: 'Kevés', medium: 'Közepes', high: 'Érzékeny' }[k]),
         active: s => s.sensitivity === k, apply: s => ({ ...s, sensitivity: k }),
       })),
-      { id: 'invert', b: makeButton('swap', W / 2, row(700), 84, 360, 'Irány megfordítása'), active: s => s.invertTilt, apply: s => ({ ...s, invertTilt: !s.invertTilt }) },
+      { id: 'steer', b: makeButton('swap', W / 2, row(700), 84, 360, 'Kormány beállítása'), active: s => s.steerAxis != null, apply: s => s, go: () => this.app.nav.steerSetup() },
     ];
   }
 
@@ -68,6 +68,7 @@ export class SettingsScene implements Scene {
     if (hit(this.resetButton, x, y)) { this.resetDownAt = this.app.now(); return; }
     const it = this.buttons.find(i => hit(i.b, x, y));
     if (!it) return;
+    if (it.go) { it.go(); return; }
     this.app.settings.save(it.apply(this.app.settings.load()));
     this.app.applySettings();
     this.app.audio.play('tap');

@@ -38,6 +38,8 @@ export class StartScene implements Scene {
     app.input = bundle;
     app.applySettings();
     app.audio.play('tap');
-    app.nav.garage();
+    // Első indításkor (van döntés, de nincs betanított kormány) a szülő beállítja a kormányt.
+    if (bundle.tiltInput && !app.settings.load().steerAxis) app.nav.steerSetup();
+    else app.nav.garage();
   }
 }

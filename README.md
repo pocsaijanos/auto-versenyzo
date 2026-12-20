@@ -1,8 +1,8 @@
 # Autós játék 4 éveseknek
 
 Nyugodt, felülnézetes autós webjáték (PWA). A gyerek a készülék **döntésével** vált sávot, kikerüli a lassú
-forgalmat, **csillagokat** gyűjt, és a csillagokkal **új járműveket** nyit ki. Nincs vesztés: ütközéskor az autó
-csak rövid időre lelassul. Egy menet ~3 perc, és mindig egy célállomáson ér véget.
+forgalmat, **csillagokat** gyűjt, és a csillagokkal **új járműveket** nyit ki. Minden felvett csillag kicsit gyorsít (összeadódik,
+felső korláttal); ütközéskor az autó simán visszaáll az alapsebességre — vesztés nincs. Egy menet ~3 perc, és mindig egy célállomáson ér véget.
 
 - Tervezési dokumentum: [`docs/2026-12-20-auto-jatek-design.md`](docs/2026-12-20-auto-jatek-design.md)
 - Megvalósítási terv: [`docs/superpowers/plans/2026-12-20-auto-jatek.md`](docs/superpowers/plans/2026-12-20-auto-jatek.md)
@@ -63,11 +63,13 @@ docker run -d -p 8080:80 --name auto-jatek auto-jatek
 
 - **Telepítés:** iOS Safari → Megosztás → *Főképernyőhöz adás*; Android Chrome → *Alkalmazás telepítése*.
   Így teljes képernyőn, címsor nélkül fut, és internet nélkül is működik.
-- **Első indítás:** a nagy ▶ gombot a szülő nyomja meg — iOS ekkor kér engedélyt a mozgásérzékelőhöz. Ha az
-  engedélyt elutasítják, a játék a képernyő bal/jobb felének érintésével is játszható.
+- **Első indítás:** a nagy ▶ gombot a szülő nyomja meg — iOS ekkor kér engedélyt a mozgásérzékelőhöz. Utána
+  jön a **kormány beállítása**: tartsd a tabletet úgy, ahogy a gyerek fogja, koppints, majd fordítsd jobbra,
+  mint egy kormányt. A játék ezt a mozdulatot tanulja meg, így bármilyen készüléken és tartásban jó irányba
+  kormányoz. Ha az engedélyt elutasítják, a játék a képernyő bal/jobb felének érintésével is játszható.
 - **Szülői beállítások:** a garázsban a jobb alsó fogaskereket **2 másodpercig nyomva tartva** (hang, zene,
-  menethossz, döntés-érzékenység, irány megfordítása, haladás törlése).
-- **Ha a döntés fordítva működik** az adott készüléken: Szülői beállítások → *Irány megfordítása*.
+  menethossz, döntés-érzékenység, kormány beállítása, haladás törlése).
+- **Ha a kormányzás rossz irányba vagy rossz mozdulatra reagál:** Szülői beállítások → *Kormány beállítása*.
 - **Gyerekbiztosítás:** iOS *Irányított hozzáférés* (Beállítások → Kisegítő lehetőségek), Android *Képernyő
   rögzítése* — így a gyerek nem tud kilépni a játékból.
 - 3 menet után a játék magától pihenőt javasol (az esti jelenetből a garázsba vezet a nagy gomb).

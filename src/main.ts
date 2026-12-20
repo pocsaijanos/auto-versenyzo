@@ -62,6 +62,7 @@ function debugEntry(): boolean {
     case 'arrival': app.nav.arrival({ stars: Number(q.get('got') ?? 6), destination: DESTINATIONS[destIdx] }); break;
     case 'rest': app.nav.rest(); break;
     case 'settings': app.nav.settings(); break;
+    case 'steer': app.nav.steerSetup(); break;
     default: app.nav.start();
   }
   for (let i = 0; i < t * 30; i++) app.scenes.current?.update(1 / 30);

@@ -35,10 +35,38 @@ export function gammaTiltDeg(e: { beta: number; gamma: number }, angle: number):
   return a === 90 ? e.beta : a === 270 ? -e.beta : a === 180 ? -e.gamma : e.gamma;
 }
 
+export type Vec = readonly [number, number, number];
+
+const norm = (v: Vec): Vec => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; };
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Kormány betanítása: a szülő megmutatja a semleges tartást (g0) és a „jobbra kormányzást” (g1).
+ * Az eredmény a gravitáció elmozdulásának iránya (a semlegesre merőlegesen, egységvektor), készülék-koordinátában.
+ * Így a tengely és az előjel készüléktől, tájolástól és tartási módtól függetlenül helyes. Túl kicsi mozdulatra null.
+ */
+export function learnSteerAxis(g0: Vec, g1: Vec): Vec | null {
+  const a = norm(g0), b = norm(g1);
+  const d: Vec = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const k = dot(d, a);
+  const p: Vec = [d[0] - k * a[0], d[1] - k * a[1], d[2] - k * a[2]];
+  return Math.hypot(...p) < Math.sin(5 * Math.PI / 180) ? null : norm(p);
+}
+
+/** A betanított irányba eső dőlés fokban (+ = jobbra), a semleges tartáshoz (g0) képest. */
+export function learnedTiltDeg(g: Vec, g0: Vec, axis: Vec): number {
+  const n0 = norm(g0), k = dot(axis, n0);
+  const u = norm([axis[0] - k * n0[0], axis[1] - k * n0[1], axis[2] - k * n0[2]]);
+  return Math.asin(Math.max(-1, Math.min(1, dot(norm(g), u)))) * RAD;
+}
+
 export class TiltInput implements InputProvider {
   private grav: number | null = null;
   private gamma: number | null = null;
+  private gvec: Vec | null = null;
   private zero = 0;
+  private zeroVec: Vec | null = null;
+  private axis: Vec | null = null;
   private sign = 1;
 
   constructor(private readonly win: Window, private readonly steering: LaneSteering) {}
@@ -47,9 +75,16 @@ export class TiltInput implements InputProvider {
 
   setInvert(invert: boolean): void { this.sign = invert ? -1 : 1; }
 
+  /** Betanított kormánytengely (null: a képernyő vízszintes tengelye alapján mér). */
+  setSteerAxis(axis: Vec | null): void { this.axis = axis; }
+
+  /** Az utolsó gravitációs minta (készülék-koordinátában), a betanításhoz. */
+  gravity(): Vec | null { return this.gvec; }
+
   private readonly onMotion = (e: Event) => {
     const g = (e as DeviceMotionEvent).accelerationIncludingGravity as Vec3 | null;
     if (!g || g.x == null || g.y == null || g.z == null) return;
+    this.gvec = [g.x, g.y, g.z];
     this.grav = gravityTiltDeg({ x: g.x, y: g.y, z: g.z }, screenAngle(this.win));
   };
 
@@ -70,13 +105,21 @@ export class TiltInput implements InputProvider {
     this.win.removeEventListener('devicemotion', this.onMotion);
     this.win.removeEventListener('deviceorientation', this.onOrientation);
     this.grav = this.gamma = null;
+    this.gvec = null;
   }
 
-  calibrate(): void { this.zero = this.raw() ?? 0; this.steering.reset(); }
+  calibrate(): void { this.zero = this.raw() ?? 0; this.zeroVec = this.gvec; this.steering.reset(); }
+
+  /** Kalibrált dőlés fokban (+ = jobbra), vagy null ha még nincs adat. */
+  tiltDeg(): number | null {
+    if (this.axis && this.gvec) return learnedTiltDeg(this.gvec, this.zeroVec ?? this.gvec, this.axis) * this.sign;
+    const r = this.raw();
+    return r == null ? null : (r - this.zero) * this.sign;
+  }
 
   poll(): SteerIntent {
-    const r = this.raw();
-    return r == null ? 0 : this.steering.update((r - this.zero) * this.sign);
+    const t = this.tiltDeg();
+    return t == null ? 0 : this.steering.update(t);
   }
 }
 

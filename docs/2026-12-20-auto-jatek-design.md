@@ -190,3 +190,14 @@ src/
 3 sáv · diszkrét sávváltás · 180 s alap menethossz · 8 jármű és a költségek ·
 pihenő-javaslat 3 menet után · célállomások listája · szülői menü 2 s hosszú nyomással ·
 hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt grafika.
+
+## 11. Változások a tableten végzett teszt után (2026-12-20)
+
+- **Kormányzás:** a döntés a teszttableten rossz tengelyre reagált. A fix tengely helyett *betanított kormány*:
+  a szülő megmutatja a semleges tartást és a „jobbra” mozdulatot (első indításkor, ill. Szülői beállítások →
+  Kormány beállítása). A mérés a gravitáció elmozdulása a betanított irányba, a semlegesre merőlegesen — így a
+  tengely és az előjel készüléktől, tájolástól és tartási módtól független. Az „Irány megfordítása” kapcsoló
+  ezzel feleslegessé vált (a mentett érték kompatibilitás miatt megmarad).
+- **Sebesség:** csillagonként +8% sebesség, összeadódva, legfeljebb 1,6× (túlingerlés ellen); ütközéskor sima
+  visszaállás az alapsebességre (a korábbi „félsebességre lassulás” helyett). Hangolás: `starSpeedStep`,
+  `maxSpeedFactor`, `speedEaseS` a `gameConfig.ts`-ben.

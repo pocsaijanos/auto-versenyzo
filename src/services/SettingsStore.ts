@@ -9,13 +9,17 @@ export type Settings = {
   sensitivity: Sensitivity;
   /** A döntés irányának megfordítása (platformonként eltérő előjel esetére). */
   invertTilt: boolean;
+  /** Betanított kormánytengely (készülék-koordinátában, egységvektor); null: alapértelmezett mérés. */
+  steerAxis: readonly [number, number, number] | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
-  version: 1, sound: true, music: false, rideSeconds: 180, sensitivity: 'medium', invertTilt: false,
+  version: 1, sound: true, music: false, rideSeconds: 180, sensitivity: 'medium', invertTilt: false, steerAxis: null,
 });
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+const isAxis = (v: unknown): v is [number, number, number] =>
+  Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && Number.isFinite(n)) && Math.hypot(...v) > 0.5;
 
 export class SettingsStore {
   constructor(private readonly storage: Storage, private readonly key = 'auto-jatek.settings') {}
@@ -29,6 +33,8 @@ export class SettingsStore {
     return ok ? {
       version: 1, sound: v.sound as boolean, music: v.music as boolean, invertTilt: v.invertTilt as boolean,
       rideSeconds: v.rideSeconds as RideSeconds, sensitivity: v.sensitivity as Sensitivity,
+      // Régebbi mentésben nincs ilyen mező: a többi beállítás ettől még megmarad.
+      steerAxis: isAxis(v.steerAxis) ? [v.steerAxis[0], v.steerAxis[1], v.steerAxis[2]] : null,
     } : { ...DEFAULT_SETTINGS };
   }
 
