@@ -9,6 +9,12 @@ import type { AppContext } from './AppContext';
 
 const SHAKE_S = 0.3, SHAKE_PX = 3;
 
+/** Ütközés utáni, lecsengő vízszintes rázkódás (px); ütközésen kívül pontosan 0. */
+export function shakeOffset(sinceBumpS: number): number {
+  if (!(sinceBumpS >= 0 && sinceBumpS < SHAKE_S)) return 0;
+  return SHAKE_PX * (1 - sinceBumpS / SHAKE_S) * Math.sin(sinceBumpS * 40);
+}
+
 export class RideScene implements Scene {
   readonly session: RideSession;
   readonly resumeButton = makeButton('play', W / 2, H / 2, 160);
@@ -47,8 +53,7 @@ export class RideScene implements Scene {
   }
 
   render(c: CanvasRenderingContext2D): void {
-    const k = this.shakeT < SHAKE_S ? 1 - this.shakeT / SHAKE_S : 0;
-    this.renderer.render(c, this.session, SHAKE_PX * k * Math.sin(this.shakeT * 40));
+    this.renderer.render(c, this.session, shakeOffset(this.shakeT));
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);
       drawButton(c, this.resumeButton, P.green);
