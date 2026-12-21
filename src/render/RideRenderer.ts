@@ -3,10 +3,10 @@ import { CONFIG } from '../config/gameConfig';
 import type { RideSession } from '../domain/RideSession';
 import type { DestinationId } from '../domain/destinations';
 import { laneCenterX } from '../domain/PlayerCar';
-import { entityX } from '../domain/entities';
+import { blinker, entityX, type Entity } from '../domain/entities';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
-import { drawVehicle } from './vehicleSprites';
+import { drawVehicle, vehicleSize } from './vehicleSprites';
 import { drawStarBar } from './ui';
 
 export const VEHICLE_SCALE = CONFIG.carHeight / 64;
@@ -109,7 +109,7 @@ export class RideRenderer {
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
-      else drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE);
+      else { drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE); drawBlinker(c, e); }
     }
     const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
     if (boostK > 0) { // „szélcsík” az autó mögött – a gyorsulás a saját autón is látszik
@@ -137,5 +137,20 @@ export class RideRenderer {
     c.fillStyle = P.red; c.fillRect(x - 2, top - 30, 3, 30);
     c.beginPath(); c.moveTo(x + 1, top - 30); c.lineTo(x + 18, top - 23); c.lineTo(x + 1, top - 16); c.fill();
     c.fillStyle = P.blue; rr(c, x - 8, bot - (bot - top) * p - 11, 16, 22, 6); c.fill();
+  }
+}
+
+const BLINK = '#f3a83b';
+
+/** Index a félrehúzódó autón: borostyán pont elöl és hátul, a célsáv felőli oldalon. */
+function drawBlinker(c: CanvasRenderingContext2D, e: Entity): void {
+  const side = blinker(e);
+  if (side === 0) return;
+  const { w, h } = vehicleSize(e.skin ?? 'car');
+  const x = entityX(e) + side * (w / 2 - 3) * VEHICLE_SCALE;
+  for (const dy of [-1, 1]) {
+    const y = e.y + dy * (h / 2 - 6) * VEHICLE_SCALE;
+    circle(c, x, y, 13, 'rgba(243,168,59,.3)');
+    circle(c, x, y, 7, BLINK);
   }
 }

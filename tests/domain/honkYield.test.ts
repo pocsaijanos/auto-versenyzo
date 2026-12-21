@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { RideSession, type SpawnSource } from '../../src/domain/RideSession';
-import { entityX, type Entity } from '../../src/domain/entities';
+import { entityX, blinker, type Entity } from '../../src/domain/entities';
 import { laneCenterX } from '../../src/domain/PlayerCar';
 import { CONFIG } from '../../src/config/gameConfig';
 
@@ -105,5 +105,71 @@ describe('honk → a kikerülendő autó félreáll', () => {
     sp.stopped = false;
     // nincs forgalom; a honk akkor is biztonságosan false
     expect(s.honk()).toBe(false);
+  });
+
+  it('távolabbi autó előbb villog, csak utána sorol át', () => {
+    const s = session(car(1, ahead(300)));
+    const e = s.entities[0]!;
+    s.honk();
+    const side = Math.sign(e.lane - 1);
+    expect(blinker(e)).toBe(side);
+    s.update(CONFIG.yieldSignalS * 0.8);
+    expect(entityX(e)).toBeCloseTo(laneCenterX(1));
+    s.update(CONFIG.yieldSignalS * 0.2 + CONFIG.yieldLaneChangeMs / 2000);
+    expect(entityX(e)).not.toBeCloseTo(laneCenterX(1));
+  });
+
+  it('a villogás ki-be kapcsol, a sávváltás után abbamarad', () => {
+    const s = session(car(1, ahead(300)));
+    const e = s.entities[0]!;
+    s.honk();
+    const seen = new Set<number>();
+    for (let i = 0; i < 30; i++) { s.update(1 / 60); seen.add(blinker(e)); }
+    expect(seen.has(0)).toBe(true);
+    expect(seen.has(Math.sign(e.lane - 1))).toBe(true);
+    s.update(CONFIG.yieldSignalS + CONFIG.yieldLaneChangeMs / 1000 + 0.5);
+    expect(blinker(e)).toBe(0);
+  });
+
+  it('közeli autó nem vár: villogva azonnal elindul', () => {
+    const s = session(car(1, ahead(150)));
+    const e = s.entities[0]!;
+    s.honk();
+    s.update(0.2);
+    expect(entityX(e)).not.toBeCloseTo(laneCenterX(1));
+    expect(blinker(e)).not.toBe(0);
+  });
+
+  it('villogás közben, max sebességnél sincs ütközés', () => {
+    const s = session(car(1, ahead(CONFIG.yieldSignalMinDistPx + 10)));
+    for (let i = 0; i < 10; i++) s.player.collectStar();
+    s.update(1);
+    s.honk();
+    const ev: string[] = [];
+    for (let i = 0; i < 600; i++) ev.push(...s.update(1 / 60).map(x => x.type));
+    expect(ev).not.toContain('bump');
+  });
+
+  it('dudálás nélkül nem villog', () => {
+    const s = session(car(1, ahead(300)));
+    expect(blinker(s.entities[0]!)).toBe(0);
+  });
+});
+
+describe('ismételt félrehúzódás', () => {
+  it('a már félreállt autó újra félreáll, ha a játékos mögé sorol és dudál', () => {
+    const sp = new FakeSpawner();
+    const e = car(1, ahead(330));
+    sp.queue = [e];
+    const s = new RideSession({ ...base, spawner: sp });
+    s.update(0);
+    s.honk();
+    s.update(CONFIG.yieldSignalS + CONFIG.yieldLaneChangeMs / 1000 + 0.05);
+    const first = e.lane;
+    s.player.steer(first > 1 ? 1 : -1);
+    s.update(0.3);
+    expect(s.player.lane).toBe(first);
+    expect(s.honk()).toBe(true);
+    expect(e.lane).toBe(1);
   });
 });

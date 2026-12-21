@@ -11,19 +11,38 @@ export type Entity = {
   collected?: boolean;
   /** A játékos már nekiment (egy jármű csak egyszer okoz lassulást). */
   hit?: boolean;
-  /** Félrehúzódás (dudálásra): ebből a sávból indult, `laneT` 0..1 az animáció állása. */
+  /** Félrehúzódás (dudálásra): ebből a sávból indult; `yieldT` a dudálás óta eltelt idő (s). */
   fromLane?: number;
-  laneT?: number;
+  yieldT?: number;
+  /** Ennyi ideig csak villog, mielőtt elindul (s). */
+  signalS?: number;
 };
+
+/** 0..1 – a félrehúzódó sávváltás rajzolt állása (1 = kész vagy nincs folyamatban). */
+export function yieldProgress(e: Entity): number {
+  if (e.yieldT === undefined) return 1;
+  const t = (e.yieldT - (e.signalS ?? 0)) / (CONFIG.yieldLaneChangeMs / 1000);
+  return Math.max(0, Math.min(1, t));
+}
+
+/** Az index állapota: -1 bal, 1 jobb, 0 nem világít (villogás „ki” fázisa vagy nincs index). */
+export function blinker(e: Entity): -1 | 0 | 1 {
+  if (e.yieldT === undefined || e.fromLane === undefined) return 0;
+  const total = (e.signalS ?? 0) + CONFIG.yieldLaneChangeMs / 1000;
+  if (e.yieldT >= total) return 0;
+  if (e.yieldT % CONFIG.blinkPeriodS >= CONFIG.blinkPeriodS / 2) return 0;
+  return e.lane > e.fromLane ? 1 : -1;
+}
 
 const easeInOut = (t: number) => t * t * (3 - 2 * t);
 
 /** Az entitás rajzolási x-e; félrehúzódás közben a két sáv között. */
 export function entityX(e: Entity): number {
   const to = laneCenterX(e.lane);
-  if (e.fromLane === undefined || e.laneT === undefined || e.laneT >= 1) return to;
+  const p = yieldProgress(e);
+  if (e.fromLane === undefined || p >= 1) return to;
   const from = laneCenterX(e.fromLane);
-  return from + (to - from) * easeInOut(e.laneT);
+  return from + (to - from) * easeInOut(p);
 }
 
 export const SPAWN_Y = -120;

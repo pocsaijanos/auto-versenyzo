@@ -3,7 +3,7 @@ import type { SteerIntent } from './LaneSteering';
 import { PlayerCar } from './PlayerCar';
 import { Spawner } from './Spawner';
 import { createRng } from './rng';
-import { advanceEntities, SPAWN_Y, type Entity } from './entities';
+import { advanceEntities, yieldProgress, SPAWN_Y, type Entity } from './entities';
 import type { VehicleId } from './vehicles';
 import type { DestinationId } from './destinations';
 
@@ -71,7 +71,7 @@ export class RideSession {
     if (this._phase !== 'driving') return false;
     const lane = this.player.lane;
     const front = this._entities
-      .filter(e => e.kind === 'traffic' && !e.hit && e.lane === lane && (e.laneT ?? 1) >= 1)
+      .filter(e => e.kind === 'traffic' && !e.hit && e.lane === lane && yieldProgress(e) >= 1)
       .filter(e => e.y < CONFIG.playerY && CONFIG.playerY - e.y <= CONFIG.honkYieldRangePx)
       .sort((a, b) => b.y - a.y)[0];
     if (!front) return false;
@@ -79,14 +79,15 @@ export class RideSession {
     if (target === undefined) return false;
     front.fromLane = front.lane;
     front.lane = target;
-    front.laneT = 0;
+    front.yieldT = 0;
+    front.signalS = CONFIG.playerY - front.y >= CONFIG.yieldSignalMinDistPx ? CONFIG.yieldSignalS : 0;
     return true;
   }
 
   /** Szabad szomszéd sáv: nincs mellette autó, és fölötte sincs csillag (az „átmenne” rajta). */
   private yieldLane(car: Entity): number | undefined {
     const gap = (l: number) => Math.min(Infinity, ...this._entities
-      .filter(o => o !== car && o.kind === 'traffic' && (o.lane === l || o.fromLane === l && (o.laneT ?? 1) < 1))
+      .filter(o => o !== car && o.kind === 'traffic' && (o.lane === l || o.fromLane === l && yieldProgress(o) < 1))
       .map(o => Math.abs(o.y - car.y)));
     const free = [car.lane - 1, car.lane + 1]
       .filter(l => l >= 0 && l < CONFIG.laneCount)
@@ -105,7 +106,7 @@ export class RideSession {
     this._scroll += scroll;
     this._entities = advanceEntities(this._entities, scroll);
     for (const e of this._entities) {
-      if (e.laneT !== undefined && e.laneT < 1) e.laneT = Math.min(1, e.laneT + (dt * 1000) / CONFIG.yieldLaneChangeMs);
+      if (e.yieldT !== undefined) e.yieldT += dt;
     }
 
     if (this._elapsed >= this.opts.durationS - this.spawnStopLeadS) this.spawner.stopped = true;

@@ -76,14 +76,18 @@ function debugEntry(): boolean {
   if (q.has('honk') && scene === 'ride') { // ?honk: az első elérhető autó félrehúzódásának közepe
     const r = app.scenes.current as RideScene;
     for (let i = 0; i < 600 && !r.session.honk(); i++) r.update(1 / 30);
-    for (let i = 0; i < 10; i++) r.update(1 / 30);
+    const after = Number(q.get('honk') || 10); // ennyi képkocka a dudálás után
+    for (let i = 0; i < after; i++) r.update(1 / 30);
   }
   return true;
 }
 
 if (!debugEntry()) app.nav.start();
 
+// ?freeze: csak az első képkockákat rajzolja ki (determinisztikus pillanatképekhez)
+const freeze = new URLSearchParams(location.search).has('freeze');
+let frames = 0;
 new Game({
-  raf: cb => requestAnimationFrame(cb), now: () => performance.now(), doc: document, viewport, scenes: app.scenes, ctx,
+  raf: cb => (freeze && frames++ > 1 ? 0 : requestAnimationFrame(cb)), now: () => performance.now(), doc: document, viewport, scenes: app.scenes, ctx,
   blocked: () => viewport.isLandscape, renderBlocked: drawRotateHint, onFrame: dt => app.audio.tickMusic(dt),
 }).start();

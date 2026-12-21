@@ -39,6 +39,12 @@ export const CONFIG = {
   honkYieldRangePx: 360,
   /** A félrehúzódó autó sávváltása – lassú, nyugodt mozgás. */
   yieldLaneChangeMs: 700,
+  /** Átsorolás előtt ennyi ideig villog az index (csak ha az autó elég messze van). */
+  yieldSignalS: 0.6,
+  /** Ennél közelebbi autó nem vár a villogással, rögtön elindul (különben vizuálisan rácsúszna). */
+  yieldSignalMinDistPx: 220,
+  /** Az index villogási periódusa (s). */
+  blinkPeriodS: 0.5,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];
