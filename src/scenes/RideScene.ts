@@ -79,7 +79,7 @@ export class RideScene implements Scene {
     if (type !== 'down') return;
     if (!this.paused) {
       if (hit(this.hornButton, x, y)) {
-        if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); }
+        if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); this.session.honk(); }
       } else {
         this.session.steer(x < W / 2 ? -1 : 1); // érintéses sávváltás: bal/jobb képernyőfél
       }

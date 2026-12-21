@@ -214,3 +214,9 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 ### 11.y Dudálás és ajándék
 - Dudálás a bal alsó, úton kívüli kék dudagombbal (ikon: gumilabdás duda), legfeljebb 0,6 s-onként, halvány hanghullám-ívekkel az autó előtt. A képernyő többi részén az érintés továbbra is sávot vált (bal/jobb fél) – döntéssel együtt is. Az érintéses kormányzást a menet-jelenet kezeli logikai koordinátákban (a korábbi, nyers canvas-eseményre figyelő TouchInput megszűnt).
 - Érkezéskor a csillagok (és az esetleges új jármű) után ajándékdoboz jelenik meg; koppintásra – vagy 3 s után magától – kinyílik, és a célhoz illő meglepetés bújik elő (tanya: csibe, tengerpart: kagyló, játszótér: lufi, nagymama: süti, erdő: sün). A gombok ezután jelennek meg.
+
+### 11.z Dudálásra félrehúzódó autó
+- A dudagomb megnyomásakor (`RideSession.honk()`) a játékos sávjában, előtte legfeljebb `honkYieldRangePx` (360 px, kb. 4 autóhossz) távolságra lévő **legközelebbi** autó átsorol egy szomszéd sávba.
+- Célsáv csak szabad lehet: nincs benne autó ±1,6 autóhossznyi távolságon belül, és nincs fölötte csillag (a csillag gyorsabban jön, átmenne rajta; így marad érvényes a „csillag csak forgalommentes sávba” invariáns). Ha mindkét szomszéd szabad, a tágasabb nyer; ha egyik sem, az autó marad (a dudaszó ettől még szól).
+- A sáv logikailag azonnal vált (onnantól nincs ütközés), a rajz `yieldLaneChangeMs` (700 ms) alatt, lágy ki-be gyorsítással követi (`entityX`).
+- Csak vezetés közben működik; a 0,6 s-os dudálási cooldown erre is vonatkozik.

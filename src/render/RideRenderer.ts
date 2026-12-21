@@ -3,6 +3,7 @@ import { CONFIG } from '../config/gameConfig';
 import type { RideSession } from '../domain/RideSession';
 import type { DestinationId } from '../domain/destinations';
 import { laneCenterX } from '../domain/PlayerCar';
+import { entityX } from '../domain/entities';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
 import { drawVehicle } from './vehicleSprites';
@@ -108,7 +109,7 @@ export class RideRenderer {
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
-      else drawVehicle(c, e.skin ?? 'car', laneCenterX(e.lane), e.y, VEHICLE_SCALE);
+      else drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE);
     }
     const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
     if (boostK > 0) { // „szélcsík” az autó mögött – a gyorsulás a saját autón is látszik

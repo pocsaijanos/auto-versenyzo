@@ -73,6 +73,11 @@ function debugEntry(): boolean {
     default: app.nav.start();
   }
   for (let i = 0; i < t * 30; i++) app.scenes.current?.update(1 / 30);
+  if (q.has('honk') && scene === 'ride') { // ?honk: az első elérhető autó félrehúzódásának közepe
+    const r = app.scenes.current as RideScene;
+    for (let i = 0; i < 600 && !r.session.honk(); i++) r.update(1 / 30);
+    for (let i = 0; i < 10; i++) r.update(1 / 30);
+  }
   return true;
 }
 

@@ -35,6 +35,10 @@ export const CONFIG = {
   carWidth: 56,
   carHeight: 90,
   sceneInputLockMs: 400,
+  /** Dudálásra a játékos előtt ennyi px-en belül (középponttól) álló autó félrehúzódik. */
+  honkYieldRangePx: 360,
+  /** A félrehúzódó autó sávváltása – lassú, nyugodt mozgás. */
+  yieldLaneChangeMs: 700,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];

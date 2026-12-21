@@ -39,6 +39,18 @@ describe('horn button and touch steering in the ride', () => {
     expect(h.sounds).toContain('horn');
     expect(scene.session.player.lane).toBe(lane);
   });
+  it('the horn button asks the car ahead to make way (once per cooldown)', () => {
+    const { scene } = ride(); let honks = 0;
+    scene.session.honk = () => { honks++; return true; };
+    for (let i = 0; i < 3; i++) scene.onPointer(...mid(scene.hornButton), 'down');
+    expect(honks).toBe(1);
+  });
+  it('a tap on the road does not make cars yield', () => {
+    const { scene } = ride(); let honks = 0;
+    scene.session.honk = () => { honks++; return true; };
+    scene.onPointer(400, 400, 'down');
+    expect(honks).toBe(0);
+  });
   it('the horn button sits outside the road', () => {
     const { scene } = ride(); const b = scene.hornButton;
     expect(b.x + b.w <= CONFIG.roadX - 8 || b.x >= CONFIG.roadX + CONFIG.roadWidth + 8).toBe(true);

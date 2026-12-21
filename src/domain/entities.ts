@@ -1,4 +1,5 @@
 import { CONFIG } from '../config/gameConfig';
+import { laneCenterX } from './PlayerCar';
 
 export type Entity = {
   id: number;
@@ -10,7 +11,20 @@ export type Entity = {
   collected?: boolean;
   /** A játékos már nekiment (egy jármű csak egyszer okoz lassulást). */
   hit?: boolean;
+  /** Félrehúzódás (dudálásra): ebből a sávból indult, `laneT` 0..1 az animáció állása. */
+  fromLane?: number;
+  laneT?: number;
 };
+
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+
+/** Az entitás rajzolási x-e; félrehúzódás közben a két sáv között. */
+export function entityX(e: Entity): number {
+  const to = laneCenterX(e.lane);
+  if (e.fromLane === undefined || e.laneT === undefined || e.laneT >= 1) return to;
+  const from = laneCenterX(e.fromLane);
+  return from + (to - from) * easeInOut(e.laneT);
+}
 
 export const SPAWN_Y = -120;
 const DESPAWN_Y = CONFIG.logicalHeight + 120;

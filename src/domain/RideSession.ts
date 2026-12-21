@@ -62,6 +62,39 @@ export class RideSession {
     if (this._phase === 'driving') this.player.steer(intent);
   }
 
+  /**
+   * Dudálás: a játékos sávjában, előtte `honkYieldRangePx`-en belül lévő legközelebbi autó
+   * átsorol egy szabad szomszéd sávba. Igaz, ha valaki félrehúzódott.
+   * A sáv logikailag azonnal vált (ütközés már nem lehet), a rajz simán követi.
+   */
+  honk(): boolean {
+    if (this._phase !== 'driving') return false;
+    const lane = this.player.lane;
+    const front = this._entities
+      .filter(e => e.kind === 'traffic' && !e.hit && e.lane === lane && (e.laneT ?? 1) >= 1)
+      .filter(e => e.y < CONFIG.playerY && CONFIG.playerY - e.y <= CONFIG.honkYieldRangePx)
+      .sort((a, b) => b.y - a.y)[0];
+    if (!front) return false;
+    const target = this.yieldLane(front);
+    if (target === undefined) return false;
+    front.fromLane = front.lane;
+    front.lane = target;
+    front.laneT = 0;
+    return true;
+  }
+
+  /** Szabad szomszéd sáv: nincs mellette autó, és fölötte sincs csillag (az „átmenne” rajta). */
+  private yieldLane(car: Entity): number | undefined {
+    const gap = (l: number) => Math.min(Infinity, ...this._entities
+      .filter(o => o !== car && o.kind === 'traffic' && (o.lane === l || o.fromLane === l && (o.laneT ?? 1) < 1))
+      .map(o => Math.abs(o.y - car.y)));
+    const free = [car.lane - 1, car.lane + 1]
+      .filter(l => l >= 0 && l < CONFIG.laneCount)
+      .filter(l => gap(l) >= CONFIG.carHeight * 1.6)
+      .filter(l => !this._entities.some(o => o.kind === 'star' && o.lane === l && o.y < car.y + CONFIG.carHeight));
+    return free.sort((a, b) => gap(b) - gap(a))[0];
+  }
+
   update(dt: number): RideEvent[] {
     if (this._phase === 'arrived') return [];
     const events: RideEvent[] = [];
@@ -71,6 +104,9 @@ export class RideSession {
     const scroll = CONFIG.scrollSpeed * this.player.speedFactor * dt;
     this._scroll += scroll;
     this._entities = advanceEntities(this._entities, scroll);
+    for (const e of this._entities) {
+      if (e.laneT !== undefined && e.laneT < 1) e.laneT = Math.min(1, e.laneT + (dt * 1000) / CONFIG.yieldLaneChangeMs);
+    }
 
     if (this._elapsed >= this.opts.durationS - this.spawnStopLeadS) this.spawner.stopped = true;
     this._entities.push(...this.spawner.update(dt, scroll, this._entities));
