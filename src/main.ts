@@ -47,10 +47,12 @@ canvas.addEventListener('pointercancel', pointer('up'));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30
- *  küldetés: &level=3 (mentett szint) &seed=5 &item (tárgy az úton) &collect=N (N tárgy begyűjtve) &wait=S (még S mp) */
+ *  küldetés: &level=3 (mentett szint) &seed=5 &item (tárgy az úton) &collect=N (N tárgy begyűjtve) &wait=S (még S mp)
+ *  esemény: ?event=crossing&eventT=S (menet az első ilyen eseményig, majd még S mp) &brake (megnyomja a féket) */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
-  const scene = q.get('scene');
+  const event = q.get('event');
+  const scene = event ? 'ride' : q.get('scene');
   if (!scene) return false;
   const stars = Number(q.get('stars') ?? 0), dest = q.get('dest'), t = Number(q.get('t') ?? 0);
   const p = app.progress.load();
@@ -59,7 +61,7 @@ function debugEntry(): boolean {
   const destIdx = rides !== null ? rides % DESTINATIONS.length : Math.max(0, DESTINATIONS.indexOf((dest ?? 'farm') as (typeof DESTINATIONS)[number]));
   app.progress.save({ ...p, totalStars: stars, ridesCompleted: rides ?? destIdx, selected: (q.get('car') as never) ?? p.selected,
     mission: q.has('level') ? { level: Number(q.get('level')) as MissionLevel, streak: 0 } : p.mission }); // a tároló 1–5-re ellenőrzi
-  if (q.has('seed')) app.seed = () => Number(q.get('seed'));
+  if (q.has('seed') || event) app.seed = () => Number(q.get('seed') ?? 1);
   app.input = app.makeInput();
   switch (scene) {
     case 'garage': app.nav.garage(); break;
@@ -88,6 +90,12 @@ function debugEntry(): boolean {
     step(Number(q.get('wait') ?? 0));
     const visible = () => r.session.entities.some(e => e.kind === 'item' && e.y > 300 && e.y < 600);
     for (let i = 0; q.has('item') && i < 3000 && !visible(); i++) r.update(1 / 30);
+  }
+  if (event) {
+    const r = app.scenes.current as RideScene;
+    const tick = () => { r.update(1 / 30); if (q.has('brake') && r.session.action === 'brake') r.session.pressAction(); };
+    for (let i = 0; i < 400 * 30 && r.session.roadEvent?.kind !== event; i++) r.update(1 / 30);
+    for (let i = 0; i < Math.round(Number(q.get('eventT') ?? 0) * 30); i++) tick();
   }
   if (q.has('honk') && scene === 'ride') { // ?honk: az első elérhető autó félrehúzódásának közepe
     const r = app.scenes.current as RideScene;

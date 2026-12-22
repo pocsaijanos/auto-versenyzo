@@ -78,6 +78,10 @@ export const CONFIG = {
   rampPx: 200,
   brakeRampPx: 400,
   brakeRewardStars: 1,
+  /** Az akciógomb ennyi idő alatt jelenik meg, ill. tűnik el (s). */
+  actionFadeS: 0.25,
+  /** Ennyin belül a második koppintás nem lép még egyet (ügyetlen dupla koppintás). */
+  actionRepressS: 0.25,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];

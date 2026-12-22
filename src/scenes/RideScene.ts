@@ -1,5 +1,9 @@
 import type { Scene } from '../core/SceneManager';
 import { RideSession, type RideEvent } from '../domain/RideSession';
+import { CONFIG } from '../config/gameConfig';
+import { CrossingEvent } from '../domain/events/CrossingEvent';
+import { eventPlan } from '../domain/events/RoadEvent';
+import { RoadEventDirector } from '../domain/events/RoadEventDirector';
 import { MissionRunner } from '../domain/missions';
 import { createRng } from '../domain/rng';
 import { drawMissionPanel, MissionHud } from '../render/missionPanel';
@@ -40,6 +44,11 @@ export class RideScene implements Scene {
   readonly resumeButton = makeButton('play', W / 2, H / 2, 160);
   /** Dudagomb a bal alsó sarokban, az úton kívül (hüvelykujjal elérhető, nem takarja a forgalmat). */
   readonly hornButton = makeButton('horn', 56, H - 110, 100);
+  /** Az útközbeni események egyetlen gombja jobb alul; csak teendő esetén látszik. */
+  readonly actionButton = makeButton('brake', W - 56, H - 110, 100);
+  /** 0..1 – az akciógomb láthatósága (lágy be- és eltűnés). */
+  private actionK = 0;
+  private pressT = Infinity;
   private readonly renderer = new RideRenderer();
   private paused = false;
   private shakeT = Infinity;
@@ -51,10 +60,13 @@ export class RideScene implements Scene {
   constructor(private readonly app: AppContext) {
     const s = app.settings.load(), p = app.progress.load();
     const seed = app.seed();
+    // Elágazás és feladat még nincs, az ő időpontjuk kimarad (a szűrő a Task 11-ben megszűnik).
+    const plan = eventPlan(s.rideSeconds, p.ridesCompleted, p.selected).filter(e => e.kind === 'crossing');
     this.session = new RideSession({
       durationS: s.rideSeconds, seed, vehicle: p.selected, destination: destinationFor(p.ridesCompleted),
       // Saját véletlenforrás, hogy a küldetés sorsolása ne tolja el a forgalomét.
       missions: new MissionRunner(createRng((seed ^ 0x5bd1e995) >>> 0), p.mission),
+      events: new RoadEventDirector(plan, () => new CrossingEvent()),
     });
     this.hud = new MissionHud(this.session.missions!.current);
   }
@@ -73,9 +85,10 @@ export class RideScene implements Scene {
     if (this.paused || this.done) return;
     const intent = this.app.input?.poll() ?? 0;
     this.session.steer(intent);
-    this.shakeT += dt; this.surgeT += dt; this.hornT += dt;
+    this.shakeT += dt; this.surgeT += dt; this.hornT += dt; this.pressT += dt;
     const events = this.session.update(dt);
     this.hud.update(dt, this.session.missions!.current);
+    this.fadeAction(dt);
     for (const e of events) {
       for (const n of soundsFor(e)) this.app.audio.play(n);
       if (e.type === 'star') this.surgeT = 0;
@@ -85,11 +98,30 @@ export class RideScene implements Scene {
     }
   }
 
+  private fadeAction(dt: number): void {
+    const a = this.session.action;
+    // Eltűnés közben a régi ikon marad.
+    if (a === 'brake' || a === 'go') this.actionButton.icon = a;
+    this.actionK = Math.max(0, Math.min(1, this.actionK + (a ? dt : -dt) / CONFIG.actionFadeS));
+  }
+
+  private drawAction(c: CanvasRenderingContext2D): void {
+    const k = this.actionK, b = this.actionButton;
+    if (k <= 0) return;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, scale = 0.8 + 0.2 * k;
+    c.save();
+    c.globalAlpha = k;
+    c.translate(cx, cy); c.scale(scale, scale); c.translate(-cx, -cy);
+    drawButton(c, b, b.icon === 'go' ? P.green : P.red);
+    c.restore();
+  }
+
   render(c: CanvasRenderingContext2D): void {
     this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT), this.hornT);
     const { mission, introT, alpha, popT } = this.hud;
     if (mission) drawMissionPanel(c, mission, introT, alpha, popT);
     drawButton(c, this.hornButton, P.blue);
+    this.drawAction(c);
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);
       drawButton(c, this.resumeButton, P.green);
@@ -101,6 +133,9 @@ export class RideScene implements Scene {
     if (!this.paused) {
       if (hit(this.hornButton, x, y)) {
         if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); this.session.honk(); }
+      } else if (this.session.roadEvent && hit(this.actionButton, x, y)) {
+        // Esemény alatt ez a hely sosem vált sávot, akkor sem, ha a gomb épp nem látszik.
+        if (this.session.action && this.pressT >= CONFIG.actionRepressS) { this.pressT = 0; this.session.pressAction(); }
       } else {
         this.session.steer(x < W / 2 ? -1 : 1); // érintéses sávváltás: bal/jobb képernyőfél
       }

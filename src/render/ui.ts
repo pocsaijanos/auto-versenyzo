@@ -2,7 +2,7 @@ import { CONFIG } from '../config/gameConfig';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
 
-export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'album' | 'none';
+export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'album' | 'brake' | 'go' | 'none';
 export type Button = { x: number; y: number; w: number; h: number; icon: Icon; label?: string };
 
 /** Középpont köré épített gomb; sosem kisebb, mint a minimális érintési cél. */
@@ -53,6 +53,19 @@ export function drawIcon(c: CanvasRenderingContext2D, icon: Icon, cx: number, cy
         c.lineTo(d * s * 0.42, s * 0.3); c.quadraticCurveTo(d * s * 0.2, s * 0.2, 0, s * 0.34); c.closePath(); c.fill();
       }
       c.strokeStyle = P.blue; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(0, -s * 0.26); c.lineTo(0, s * 0.32); c.stroke(); break;
+    case 'brake': // nyitott tenyér: négy ujj, hüvelykujj, tenyér
+      c.lineWidth = s * 0.125;
+      [-0.3, -0.39, -0.35, -0.22].forEach((top, i) => {
+        const x = s * (-0.15 + i * 0.16);
+        c.beginPath(); c.moveTo(x, s * 0.08); c.lineTo(x, s * top); c.stroke();
+      });
+      c.beginPath(); c.moveTo(-s * 0.14, s * 0.27); c.lineTo(-s * 0.37, s * 0.03); c.stroke();
+      rr(c, -s * 0.213, s * 0.02, s * 0.606, s * 0.4, s * 0.16); c.fill();
+      break;
+    case 'go': // vastag nyíl felfelé
+      c.beginPath(); c.moveTo(0, -s * 0.42); c.lineTo(s * 0.36, -s * 0.04); c.lineTo(s * 0.14, -s * 0.04); c.lineTo(s * 0.14, s * 0.38);
+      c.lineTo(-s * 0.14, s * 0.38); c.lineTo(-s * 0.14, -s * 0.04); c.lineTo(-s * 0.36, -s * 0.04); c.closePath(); c.fill(); c.stroke();
+      break;
     case 'none': break;
   }
   c.restore();
@@ -60,7 +73,7 @@ export function drawIcon(c: CanvasRenderingContext2D, icon: Icon, cx: number, cy
 
 export function drawButton(c: CanvasRenderingContext2D, b: Button, fill: string = P.green, active = true): void {
   c.save();
-  c.globalAlpha = active ? 1 : 0.45;
+  c.globalAlpha *= active ? 1 : 0.45; // a hívó halványítása megmarad
   c.fillStyle = 'rgba(60,60,60,.10)'; rr(c, b.x, b.y + 5, b.w, b.h, Math.min(b.w, b.h) / 2); c.fill();
   c.fillStyle = fill; rr(c, b.x, b.y, b.w, b.h, Math.min(b.w, b.h) / 2); c.fill();
   const s = Math.min(b.w, b.h) * 0.62;
