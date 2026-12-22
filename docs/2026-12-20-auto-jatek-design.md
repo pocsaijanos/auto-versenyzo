@@ -2,6 +2,9 @@
 
 Dátum: 2026-12-20 · Állapot: jóváhagyva (2026-12-20); látványirány: mockups/latvany-vazlat.html
 
+> **Megjegyzés (2026-12-22):** ezt a dokumentumot a [küldetések és útközbeni események specifikációja](2026-12-22-kuldetesek-design.md) egészíti ki.
+> A döntéses (billentéses) irányítás megszűnt, sávot csak érintés vagy billentyű vált (lásd 11.w).
+
 ## 1. Szándék és cél
 
 Egy felülnézetes autós webjáték egy 4 éves gyereknek, amit a készülék (tablet/telefon)

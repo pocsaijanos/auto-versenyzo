@@ -4,6 +4,12 @@ Nyugodt, felülnézetes autós webjáték (PWA). A gyerek a képernyő **bal vag
 forgalmat, **csillagokat** gyűjt, és a csillagokkal **új járműveket** nyit ki. Minden felvett csillag kicsit gyorsít (összeadódik,
 felső korláttal); ütközéskor az autó simán visszaáll az alapsebességre — vesztés nincs. Egy menet ~3 perc, és mindig egy célállomáson ér véget.
 
+- **Küldetés:** felül képek mutatják, milyen tárgyból mennyit kell összeszedni; a nehézség a gyerekhez igazodik.
+- **Útközbeni események:** zebra kacsacsaláddal (fék, indulás), elágazás megjegyzett képpel; tűzoltóval, busszal és kukásautóval saját feladat.
+  Mind magától is továbbmegy.
+- **Matricaalbum:** minden menet ad egy matricát (15 db), a garázsból nyílik.
+- **Dudálás:** az előtted haladó lassabb autó félrehúzódik.
+
 - Tervezési dokumentum: [`docs/2026-12-20-auto-jatek-design.md`](docs/2026-12-20-auto-jatek-design.md)
 - Megvalósítási terv: [`docs/superpowers/plans/2026-12-20-auto-jatek.md`](docs/superpowers/plans/2026-12-20-auto-jatek.md)
 - Küldetések és események: [specifikáció](docs/2026-12-22-kuldetesek-design.md), [terv](docs/superpowers/plans/2026-12-22-kuldetesek.md)
@@ -20,7 +26,7 @@ TypeScript + Canvas 2D, keretrendszer nélkül, rétegezve:
 | Szolgáltatások | `src/services` | mentés (verziózott, hibatűrő), beállítások, hang, Wake Lock | vékony |
 | Mag | `src/core` | játékciklus (dt ≤ 50 ms, háttérben szünet), jelenetkezelő | vékony |
 | Rajzolás | `src/render` | viewport (DPR, letterbox), járművek, út, HUD | igen |
-| Jelenetek | `src/scenes` | Start → Garázs → Menet → Érkezés (→ Pihenő) / Szülői beállítások | igen |
+| Jelenetek | `src/scenes` | Start → Garázs (↔ Album) → Menet → Érkezés (→ Pihenő) / Szülői beállítások | igen |
 
 Minden hangolható szám: [`src/config/gameConfig.ts`](src/config/gameConfig.ts).
 
@@ -36,7 +42,9 @@ npm run dev         # https://localhost:5173 és https://<gép-IP>:5173 a helyi 
 indul; ugyanazon a wifin nyisd meg a `https://<gép-IP>:5173` címet, és fogadd el a tanúsítványt.
 Asztali gépen a ←/→ billentyű vagy a képszél bal/jobb felére kattintás irányít.
 
-Fejlesztői belépési pont jelenetekhez: `?scene=garage|ride|arrival|rest|settings&dest=beach&t=20&stars=30`.
+Fejlesztői belépési pont jelenetekhez: `?scene=garage|ride|arrival|rest|settings|album&dest=beach&t=20&stars=30&rides=7`.
+Küldetés: `&level=3&seed=5&collect=2`; esemény: `?event=crossing|fork|job&car=bus&eventT=8`; `&freeze` megállítja a képet.
+A teljes lista: a `debugEntry` megjegyzése a [`src/main.ts`](src/main.ts) fájlban.
 
 Vizuális ellenőrzés (Playwright kell hozzá, globálisan is elég):
 
@@ -64,7 +72,8 @@ docker run -d -p 8080:80 --name auto-jatek auto-jatek
 
 - **Telepítés:** iOS Safari → Megosztás → *Főképernyőhöz adás*; Android Chrome → *Alkalmazás telepítése*.
   Így teljes képernyőn, címsor nélkül fut, és internet nélkül is működik.
-- **Irányítás:** koppintás a képernyő bal felére: balra, jobb felére: jobbra. A kék gomb dudál.
+- **Irányítás:** koppintás a képernyő bal felére: balra, jobb felére: jobbra. A kék gomb dudál. A jobb alsó gomb csak
+  eseménynél látszik (fék, indulás, feladat).
 - **Szülői beállítások:** a garázsban a jobb alsó fogaskereket **2 másodpercig nyomva tartva** (hang, zene,
   menethossz, haladás törlése).
 - **Gyerekbiztosítás:** iOS *Irányított hozzáférés* (Beállítások → Kisegítő lehetőségek), Android *Képernyő
