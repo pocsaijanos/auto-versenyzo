@@ -2,6 +2,7 @@ import type { Scene } from '../core/SceneManager';
 import { RideSession, type RideEvent } from '../domain/RideSession';
 import { CONFIG } from '../config/gameConfig';
 import { CrossingEvent } from '../domain/events/CrossingEvent';
+import { ForkEvent } from '../domain/events/ForkEvent';
 import { eventPlan } from '../domain/events/RoadEvent';
 import { RoadEventDirector } from '../domain/events/RoadEventDirector';
 import { MissionRunner } from '../domain/missions';
@@ -60,13 +61,14 @@ export class RideScene implements Scene {
   constructor(private readonly app: AppContext) {
     const s = app.settings.load(), p = app.progress.load();
     const seed = app.seed();
-    // Elágazás és feladat még nincs, az ő időpontjuk kimarad (a szűrő a Task 11-ben megszűnik).
-    const plan = eventPlan(s.rideSeconds, p.ridesCompleted, p.selected).filter(e => e.kind === 'crossing');
+    // Feladat még nincs, az ő időpontja kimarad (a szűrő a Task 11-ben megszűnik).
+    const plan = eventPlan(s.rideSeconds, p.ridesCompleted, p.selected).filter(e => e.kind !== 'job');
+    const forkRng = createRng((seed ^ 0x2545f491) >>> 0);
     this.session = new RideSession({
       durationS: s.rideSeconds, seed, vehicle: p.selected, destination: destinationFor(p.ridesCompleted),
       // Saját véletlenforrás, hogy a küldetés sorsolása ne tolja el a forgalomét.
       missions: new MissionRunner(createRng((seed ^ 0x5bd1e995) >>> 0), p.mission),
-      events: new RoadEventDirector(plan, () => new CrossingEvent()),
+      events: new RoadEventDirector(plan, kind => kind === 'fork' ? new ForkEvent(forkRng) : new CrossingEvent()),
     });
     this.hud = new MissionHud(this.session.missions!.current);
   }
@@ -119,7 +121,9 @@ export class RideScene implements Scene {
   render(c: CanvasRenderingContext2D): void {
     this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT), this.hornT);
     const { mission, introT, alpha, popT } = this.hud;
-    if (mission) drawMissionPanel(c, mission, introT, alpha, popT);
+    // A megjegyzendő kép alatt a küldetéspanel halvány, hogy a kettő ne keveredjen.
+    const event = this.session.roadEvent, card = event instanceof ForkEvent ? event.cardAlpha : 0;
+    if (mission) drawMissionPanel(c, mission, introT, alpha * (1 - 0.65 * card), popT);
     drawButton(c, this.hornButton, P.blue);
     this.drawAction(c);
     if (this.paused) {
@@ -133,8 +137,8 @@ export class RideScene implements Scene {
     if (!this.paused) {
       if (hit(this.hornButton, x, y)) {
         if (this.hornT >= HORN_COOLDOWN_S) { this.hornT = 0; this.app.audio.play('horn'); this.session.honk(); }
-      } else if (this.session.roadEvent && hit(this.actionButton, x, y)) {
-        // Esemény alatt ez a hely sosem vált sávot, akkor sem, ha a gomb épp nem látszik.
+      } else if (this.session.roadEvent && this.session.roadEvent.kind !== 'fork' && hit(this.actionButton, x, y)) {
+        // Gombos esemény alatt ez a hely sosem vált sávot, akkor sem, ha a gomb épp nem látszik.
         if (this.session.action && this.pressT >= CONFIG.actionRepressS) { this.pressT = 0; this.session.pressAction(); }
       } else {
         this.session.steer(x < W / 2 ? -1 : 1); // érintéses sávváltás: bal/jobb képernyőfél

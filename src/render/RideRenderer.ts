@@ -9,7 +9,7 @@ import { circle, rr, star } from './shapes';
 import { drawVehicle, vehicleSize } from './vehicleSprites';
 import { drawStarBar } from './ui';
 import { drawItem } from './items';
-import { drawRoadEvent } from './events';
+import { drawRoadEvent, drawRoadEventTop } from './events';
 
 export const VEHICLE_SCALE = CONFIG.carHeight / 64;
 const W = CONFIG.logicalWidth, H = CONFIG.logicalHeight;
@@ -108,7 +108,7 @@ export class RideRenderer {
     c.lineCap = 'butt';
 
     if (s.phase !== 'driving') landmark(c, dest, -260 + s.arrivalProgress * 380);
-    if (s.roadEvent) drawRoadEvent(c, s.roadEvent); // minden része a forgalom és az autó alatt
+    if (s.roadEvent) drawRoadEvent(c, s.roadEvent); // a talajszint a forgalom és az autó alatt
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
@@ -133,6 +133,8 @@ export class RideRenderer {
       for (const r of [18, 34]) { c.beginPath(); c.arc(s.player.x + shakePx, cy + 30, r + sinceHornS * 30, -Math.PI * 0.75, -Math.PI * 0.25); c.stroke(); }
       c.lineCap = 'butt';
     }
+
+    if (s.roadEvent) drawRoadEventTop(c, s.roadEvent, s.player.x);
 
     drawStarBar(c, s.starsCollected / RIDE_STAR_BAR_MAX);
     this.progressTrack(c, s.progress);

@@ -1,14 +1,113 @@
 import { CONFIG } from '../config/gameConfig';
 import type { CrossingEvent } from '../domain/events/CrossingEvent';
+import type { ForkEvent } from '../domain/events/ForkEvent';
+import type { Item } from '../domain/items';
+import { laneCenterX } from '../domain/PlayerCar';
+import { drawItem } from './items';
 import type { RoadEvent } from '../domain/events/RoadEvent';
 import { P } from './palette';
 import { circle, rr } from './shapes';
 
 const RX = CONFIG.roadX, RW = CONFIG.roadWidth;
 
-/** Egy útközbeni esemény helyszíne; minden része a forgalom és a játékos alatt rajzolódik. */
+/** Egy útközbeni esemény helyszínének talajszintje: a forgalom és a játékos alatt rajzolódik. */
 export function drawRoadEvent(c: CanvasRenderingContext2D, e: RoadEvent): void {
   if (e.kind === 'crossing') drawCrossing(c, e as CrossingEvent);
+  else if (e.kind === 'fork') drawIsland(c, (e as ForkEvent).y);
+}
+
+/** Ami a játékos autója fölé kerül: az elágazás táblái és a megjegyzendő kép. */
+export function drawRoadEventTop(c: CanvasRenderingContext2D, e: RoadEvent, carX: number): void {
+  if (e.kind !== 'fork') return;
+  const fork = e as ForkEvent;
+  drawSigns(c, fork, carX);
+  if (fork.cardAlpha > 0) drawCard(c, fork.target, fork.cardAlpha);
+}
+
+/** A sziget távoli vége ennyivel beljebb rajzolódik, mint a logikai hossza: mire a középső sáv felszabadul, az autó alól is kiért. */
+const ISLAND_TUCK = 30, KERB = 6;
+const LANE_W = RW / CONFIG.laneCount, MID_X = laneCenterX(1);
+
+/** A sziget rajzolt befoglalója (szegéllyel együtt). */
+export function islandSpan(y: number): { left: number; right: number; top: number; bottom: number } {
+  const half = LANE_W / 2 + KERB / 2;
+  return { left: MID_X - half, right: MID_X + half, top: y - CONFIG.forkIslandPx + ISLAND_TUCK, bottom: y };
+}
+
+/** A díszek helye: x a középvonaltól, y a közeli végtől felfelé. */
+const BUSHES = [[-16, 122, 17], [18, 250, 20], [-10, 340, 14]] as const;
+const FLOWERS = [[20, 100], [-22, 178], [6, 196], [-18, 268], [22, 318]] as const;
+
+function drawIsland(c: CanvasRenderingContext2D, y: number): void {
+  const s = islandSpan(y), w = s.right - s.left, h = s.bottom - s.top;
+  // A sávjelző szaggatás a sziget mellett és a két vége körül nem látszik.
+  c.fillStyle = P.road; c.fillRect(s.left - 4, s.top - 14, w + 8, h + 28);
+  c.fillStyle = P.roadEdge; rr(c, s.left, s.top, w, h, w / 2); c.fill();
+  c.fillStyle = P.grass; rr(c, s.left + KERB, s.top + KERB, w - 2 * KERB, h - 2 * KERB, w / 2 - KERB); c.fill();
+  for (const [dx, up, r] of BUSHES) {
+    circle(c, MID_X + dx, y - up, r, P.tree); circle(c, MID_X + dx - r / 4, y - up - r / 4, r / 2, '#a7c79d');
+  }
+  for (const [dx, up] of FLOWERS) { circle(c, MID_X + dx, y - up, 8, P.flower); circle(c, MID_X + dx, y - up, 3, P.star); }
+}
+
+const BOARD = 90, BOARD_UP = 60, WOOD = '#a8926c';
+
+/** A két tábla (bal, jobb): a sziget közeli végénél, a szélső sávok fölött. */
+export function forkBoards(y: number): { x: number; y: number; w: number; h: number }[] {
+  return [0, CONFIG.laneCount - 1].map(lane => ({ x: laneCenterX(lane) - BOARD / 2, y: y - BOARD_UP - BOARD / 2, w: BOARD, h: BOARD }));
+}
+
+const unit = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Az autó fölé érő tábla lágyan áttűnik, hogy az autó végig látsszon. */
+export function signAlpha(b: { x: number; y: number; w: number; h: number }, carX: number): number {
+  const nearX = unit((100 - Math.abs(b.x + b.w / 2 - carX)) / 40);
+  const nearY = unit((150 - Math.abs(b.y + b.h / 2 - CONFIG.playerY)) / 50);
+  return 1 - 0.55 * nearX * nearY;
+}
+
+/** Fakeretes, világos tábla a képpel; a bemutató kártyája és az útjelző ugyanez, más méretben. */
+function drawBoard(c: CanvasRenderingContext2D, x: number, y: number, size: number, item: Item): void {
+  const half = size / 2, r = size * 0.18;
+  c.fillStyle = P.shadow; rr(c, x - half + 4, y - half + 7, size, size, r); c.fill();
+  c.fillStyle = P.panel; rr(c, x - half, y - half, size, size, r); c.fill();
+  c.strokeStyle = WOOD; c.lineWidth = 6; c.stroke();
+  drawItem(c, item, x, y + (item.shape === 'apple' ? size * 0.02 : 0), size * 0.72);
+}
+
+function drawSigns(c: CanvasRenderingContext2D, e: ForkEvent, carX: number): void {
+  const boards = forkBoards(e.y);
+  (['left', 'right'] as const).forEach((side, i) => {
+    const b = boards[i]!, dir = i === 0 ? -1 : 1;
+    const x = b.x + b.w / 2, y = b.y + b.h / 2, postX = MID_X + dir * 30;
+    c.save();
+    c.globalAlpha = signAlpha(b, carX);
+    // Oszlop a szigeten, karja a tábláig.
+    c.fillStyle = P.shadow; c.beginPath(); c.ellipse(postX + 3, e.y - 14, 13, 6, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = WOOD; c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(postX, e.y - 16); c.lineTo(postX, y); c.lineTo(x, y); c.stroke();
+    drawBoard(c, x, y, BOARD, e.signs[side]);
+    c.restore();
+    if (e.picked === side) { // a jó választás lágy, álló kiemelése (nem villog)
+      for (const [grow, width, color] of [[15, 8, 'rgba(245,211,122,.45)'], [7, 7, P.star]] as const) {
+        c.strokeStyle = color; c.lineWidth = width;
+        rr(c, b.x - grow, b.y - grow, b.w + 2 * grow, b.h + 2 * grow, 16 + grow); c.stroke();
+      }
+    }
+  });
+}
+
+const CARD_Y = 340, CARD = 200;
+
+/** A megjegyzendő kép: nagy tábla kis oszlopon – ugyanolyan, mint a később érkező útjelzők. */
+function drawCard(c: CanvasRenderingContext2D, item: Item, alpha: number): void {
+  const x = CONFIG.logicalWidth / 2, foot = CARD_Y + CARD / 2 + 62;
+  c.save();
+  c.globalAlpha = alpha;
+  c.fillStyle = P.grass; c.beginPath(); c.ellipse(x, foot, 46, 14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = WOOD; rr(c, x - 10, CARD_Y + CARD / 2 - 4, 20, foot - CARD_Y - CARD / 2 + 6, 8); c.fill();
+  drawBoard(c, x, CARD_Y, CARD, item);
+  c.restore();
 }
 
 const STRIPE_W = 26, STRIPE_GAP = 17, STRIPE_H = 92;

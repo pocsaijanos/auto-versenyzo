@@ -78,6 +78,21 @@ export const CONFIG = {
   rampPx: 200,
   brakeRampPx: 400,
   brakeRewardStars: 1,
+  /** Elágazás: ennyi ideig látszik a megjegyzendő kép (s)… */
+  forkShowS: 2.5,
+  /** …majd ennyi ideig semmi. */
+  forkHideS: 2,
+  /** A kép lágy be- és elhalványulása a bemutatón belül (s). */
+  forkFadeS: 0.3,
+  /** A sziget hossza: `y − forkIslandPx … y`. */
+  forkIslandPx: 420,
+  forkRewardStars: 2,
+  /** Ettől az y-tól a középső sáv zárt, a benne haladót az autó balra viszi… */
+  forkForceY: 650,
+  /** …és addig zárt, amíg a sziget vége (y − hossz) ennél feljebb van. */
+  forkClearY: 845,
+  /** Itt dől el az oldal a pillanatnyi sávból. */
+  forkDecideY: 800,
   /** Az akciógomb ennyi idő alatt jelenik meg, ill. tűnik el (s). */
   actionFadeS: 0.25,
   /** Ennyin belül a második koppintás nem lép még egyet (ügyetlen dupla koppintás). */

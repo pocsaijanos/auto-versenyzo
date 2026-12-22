@@ -127,11 +127,25 @@ describe('akciógomb', () => {
 });
 
 describe('a menet eseményei', () => {
-  // Elágazás és feladat még nincs: az ő időpontjuk kimarad, a zebra a saját idejében jön.
-  it.each([[1, 'car'], [0, 'fire']] as const)('csak a zebra jelenik meg (menet %i, %s)', (rides, vehicle) => {
-    const h = harness(rides, vehicle);
+  it.each([[0, 'crossing'], [1, 'fork']] as const)('menet %i: elsőként %s jön', (rides, kind) => {
+    const h = harness(rides);
+    h.until(() => h.ride.session.roadEvent !== null);
+    expect(h.ride.session.roadEvent!.kind).toBe(kind);
+    expect(h.ride.session.elapsedS).toBeLessThan(CONFIG.eventSlots[1] * 180);
+  });
+
+  // Járműfeladat még nincs: az ő időpontja kimarad, a zebra a saját idejében jön.
+  it('a feladat időpontja kimarad', () => {
+    const h = harness(0, 'fire');
     h.until(() => h.ride.session.roadEvent !== null);
     expect(h.ride.session.roadEvent!.kind).toBe('crossing');
     expect(h.ride.session.elapsedS).toBeGreaterThanOrEqual(CONFIG.eventSlots[1] * 180);
+  });
+
+  it('elágazásnál nincs gomb, ezért a gomb helye is sávot vált', () => {
+    const h = harness(1);
+    h.until(() => h.ride.session.roadEvent !== null);
+    h.tap(); h.run(0.5);
+    expect(h.ride.session.player.lane).toBe(2);
   });
 });

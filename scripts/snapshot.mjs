@@ -38,6 +38,15 @@ const shots = [
   ['crossing-ready', '?event=crossing&eventT=14.8&freeze'],
   ['crossing-leaving', '?event=crossing&eventT=19.3&freeze'],
   ['crossing-leaving-right', '?event=crossing&eventT=19.7&right&freeze'], // a jobb sávban induló autó a kacsák mellett
+  // elágazás: bemutatott kép, semmi, közeledő táblák, sziget mellett balra és jobbra, a sziget vége
+  ['fork-show', '?event=fork&eventT=1.2&freeze'],
+  ['fork-hide', '?event=fork&eventT=3.5&freeze'],
+  ['fork-signs', '?event=fork&eventT=8.5&freeze'],
+  ['fork-middle', '?event=fork&eventT=11.2&freeze'], // középen maradt: az autó magától balra ment
+  ['fork-left', '?event=fork&eventT=12.3&left&freeze'],
+  ['fork-right', '?event=fork&eventT=12.3&right&freeze'],
+  ['fork-beside', '?event=fork&eventT=13.6&right&freeze'],
+  ['fork-end', '?event=fork&eventT=15&left&freeze'],
   ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
   ['arrival-gift-closed', '?scene=arrival&stars=10&got=3&t=2.6&dest=farm'],
   ...Array.from({ length: 15 }, (_, n) => [`arrival-sticker-${String(n).padStart(2, '0')}`, `?scene=arrival&stars=10&got=3&t=6&rides=${n}`]),

@@ -11,7 +11,7 @@ export function sameItem(a: Item, b: Item): boolean {
 }
 
 /** Piros és zöld csak a színében térne el: színtévesztő gyereknek azonos alakon nem adjuk együtt. */
-function redGreen(a: ItemColor, b: ItemColor): boolean {
+export function redGreen(a: ItemColor, b: ItemColor): boolean {
   return (a === 'red' && b === 'green') || (a === 'green' && b === 'red');
 }
 
