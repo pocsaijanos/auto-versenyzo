@@ -45,7 +45,7 @@ export class RideScene implements Scene {
 
   enter(): void {
     this.app.applySettings();
-    this.app.input?.input.calibrate();
+    this.app.input?.clear();
     this.app.audio.startMusic();
   }
 
@@ -55,7 +55,7 @@ export class RideScene implements Scene {
 
   update(dt: number): void {
     if (this.paused || this.done) return;
-    const intent = this.app.input?.input.poll() ?? 0;
+    const intent = this.app.input?.poll() ?? 0;
     this.session.steer(intent);
     this.shakeT += dt; this.surgeT += dt; this.hornT += dt;
     for (const e of this.session.update(dt)) {
@@ -87,7 +87,7 @@ export class RideScene implements Scene {
     }
     if (!hit(this.resumeButton, x, y)) return;
     this.paused = false;
-    this.app.input?.input.calibrate();
+    this.app.input?.clear();
     void this.app.wakeLock.acquire();
   }
 }

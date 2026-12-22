@@ -6,11 +6,6 @@ export const CONFIG = {
   roadX: 120,
   roadWidth: 300,
   laneChangeMs: 250,
-  sensitivityDeg: { low: 10, medium: 7, high: 5 },
-  /** Sávváltás után ellenkező irányú váltás csak ennyi középen töltött idő után (visszalendülés ellen). */
-  reboundRestS: 0.25,
-  /** A semleges tartás lassú követése, amíg nincs kormányzás (poll-onkénti súly). */
-  neutralFollow: 0.01,
   /** Az út görgetési sebessége, logikai px/s. */
   scrollSpeed: 135,
   /** A forgalom saját sebessége a játékoséhoz képest. */
@@ -48,4 +43,3 @@ export const CONFIG = {
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];
-export type Sensitivity = keyof typeof CONFIG.sensitivityDeg;

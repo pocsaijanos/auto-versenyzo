@@ -221,3 +221,8 @@ hang alapból be, zene ki · tartalék érintéses vezérlés · kódban rajzolt
 - A sáv logikailag azonnal vált (onnantól nincs ütközés), a rajz `yieldLaneChangeMs` (700 ms) alatt, lágy ki-be gyorsítással követi (`entityX`).
 - Csak vezetés közben működik; a 0,6 s-os dudálási cooldown erre is vonatkozik.
 - **Index:** a félrehúzódó autó a célsáv felőli oldalon elöl-hátul borostyán színnel villog (`blinkPeriodS` 0,5 s). Ha legalább `yieldSignalMinDistPx` (220 px) távolságra van, előbb `yieldSignalS` (0,6 s) ideig csak villog, és utána indul el; közelebbről villogva rögtön indul, nehogy a rajzon rácsússzon a játékosra. A villogás a sávváltás végén abbamarad. Egy már félreállt autó újra félreállhat, ha a játékos mögé sorol, és megint dudál.
+
+### 11.w A döntéses irányítás megszűnt (2026-12-22, a felhasználó kérésére)
+- Sávváltás csak érintéssel (a képernyő bal/jobb fele), asztali gépen ←/→ billentyűvel. A mozgásérzékelő-engedély, a kormány betanítása, az érzékenység-beállítás és a `spikes/tilt-test` törölve.
+- A dokumentum korábbi, döntésre vonatkozó részei (2., 3.1, 3.2, 3.5, 7., 8. és 11. pont) történeti jellegűek.
+- A régi beállítás-mentések betölthetők: a döntés-mezők kimaradnak, a hang, zene és menethossz megmarad.

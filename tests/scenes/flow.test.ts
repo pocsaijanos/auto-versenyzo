@@ -10,16 +10,15 @@ import { ProgressStore } from '../../src/services/ProgressStore';
 import { SettingsStore } from '../../src/services/SettingsStore';
 import { AudioService } from '../../src/services/AudioService';
 import type { InputProvider } from '../../src/input/InputProvider';
-import type { SteerIntent } from '../../src/domain/LaneSteering';
+import type { SteerIntent } from '../../src/domain/PlayerCar';
 import { MemStorage } from '../helpers/MemStorage';
-import { CONFIG } from '../../src/config/gameConfig';
 
 function harness(initialStars = 0) {
   let now = 10_000;
   const storage = new MemStorage();
   const calls: string[] = [];
   const fakeInput: InputProvider & { next: SteerIntent } = {
-    next: 0, start() {}, stop() {}, calibrate() { calls.push('calibrate'); },
+    next: 0, start() {}, stop() {}, clear() { calls.push('clear'); },
     poll() { const n = this.next; this.next = 0; return n; },
   };
   const audio = new AudioService(() => null);
@@ -31,7 +30,7 @@ function harness(initialStars = 0) {
     settings: new SettingsStore(storage),
     audio,
     wakeLock: { acquire: async () => { calls.push('wake'); }, release: async () => {} },
-    makeInput: async () => { calls.push('makeInput'); return { input: fakeInput, tiltInput: null }; },
+    makeInput: () => { calls.push('makeInput'); return fakeInput; },
     seed: () => 7,
   });
   if (initialStars) app.progress.save({ version: 1, totalStars: initialStars, selected: 'car', ridesCompleted: 0 });
@@ -102,9 +101,9 @@ describe('game flow', () => {
   it('a full ride ends in Arrival and saves the stars and the ride count', () => {
     const h = harness();
     h.app.settings.save({ ...h.app.settings.load(), rideSeconds: 120 });
-    h.app.input = { input: h.fakeInput, tiltInput: null };
+    h.app.input = h.fakeInput;
     h.app.nav.ride();
-    expect(h.calls).toContain('calibrate');
+    expect(h.calls).toContain('clear');
     h.run(150);
     expect(h.app.scenes.current).toBeInstanceOf(ArrivalScene);
     const p = h.app.progress.load();
@@ -114,7 +113,7 @@ describe('game flow', () => {
 
   it('Rest comes after the third ride of the session', () => {
     const h = harness();
-    h.app.input = { input: h.fakeInput, tiltInput: null };
+    h.app.input = h.fakeInput;
     for (let i = 1; i <= 3; i++) {
       h.app.nav.arrival({ stars: 3 });
       h.run(12);
@@ -136,14 +135,14 @@ describe('game flow', () => {
     h.tap(...center(GARAGE_LAYOUT.play));
     expect(h.app.scenes.current).toBeInstanceOf(GarageScene);
     h.advance(400);
-    h.app.input = { input: h.fakeInput, tiltInput: null };
+    h.app.input = h.fakeInput;
     h.tap(...center(GARAGE_LAYOUT.play));
     expect(h.app.scenes.current).toBeInstanceOf(RideScene);
   });
 
   it('ride pauses on onPause and resumes with the play button', () => {
     const h = harness();
-    h.app.input = { input: h.fakeInput, tiltInput: null };
+    h.app.input = h.fakeInput;
     h.app.nav.ride(); h.advance(500);
     const ride = h.app.scenes.current as RideScene;
     h.run(1); const t = ride.session.elapsedS;
@@ -160,16 +159,7 @@ describe('game flow', () => {
     const s = h.app.scenes.current as SettingsScene;
     h.tap(...center(s.buttons.find(b => b.id === 'sound')!.b));
     h.tap(...center(s.buttons.find(b => b.id === 'ride-120')!.b));
-    h.tap(...center(s.buttons.find(b => b.id === 'sens-high')!.b));
-    expect(h.app.settings.load()).toMatchObject({ sound: false, rideSeconds: 120, sensitivity: 'high' });
-  });
-
-  it('ride uses the sensitivity from settings', () => {
-    const h = harness();
-    h.app.settings.save({ ...h.app.settings.load(), sensitivity: 'low' });
-    h.app.input = { input: h.fakeInput, tiltInput: null };
-    h.app.nav.ride();
-    expect(h.app.steering.update(CONFIG.sensitivityDeg.medium)).toBe(0);
-    expect(h.app.steering.update(CONFIG.sensitivityDeg.low)).toBe(1);
+    expect(h.app.settings.load()).toMatchObject({ sound: false, rideSeconds: 120 });
+    expect(s.buttons.map(b => b.id)).toEqual(['sound', 'music', 'ride-120', 'ride-180', 'ride-300']);
   });
 });

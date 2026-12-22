@@ -1,5 +1,7 @@
 import { CONFIG } from '../config/gameConfig';
-import type { SteerIntent } from './LaneSteering';
+
+/** Sávváltási szándék: -1 balra, 1 jobbra, 0 nincs. */
+export type SteerIntent = -1 | 0 | 1;
 
 export function laneCenterX(lane: number): number {
   const w = CONFIG.roadWidth / CONFIG.laneCount;

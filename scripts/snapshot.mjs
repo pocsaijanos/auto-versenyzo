@@ -31,7 +31,6 @@ const shots = [
   ['arrival-buttons', '?scene=arrival&stars=10&got=3&t=6&dest=farm'],
   ['rest', '?scene=rest'],
   ['settings', '?scene=settings'],
-  ['steer-unavailable', '?scene=steer'],
 ];
 await mkdir(new URL('../dist-snapshots/', import.meta.url), { recursive: true });
 const browser = await chromium.launch();

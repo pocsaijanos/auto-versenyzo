@@ -2,7 +2,7 @@ import { Game } from './core/Game';
 import { Viewport } from './render/Viewport';
 import { createApp, type AppContext } from './scenes/AppContext';
 import { drawRotateHint } from './scenes/common';
-import { createInput, CompositeInput, KeyboardInput } from './input/InputProvider';
+import { KeyboardInput } from './input/InputProvider';
 import { ProgressStore } from './services/ProgressStore';
 import { SettingsStore } from './services/SettingsStore';
 import { AudioService } from './services/AudioService';
@@ -31,10 +31,7 @@ const app: AppContext = createApp({
   settings: new SettingsStore(storage),
   audio: new AudioService(() => (AudioCtx ? new AudioCtx() : null)),
   wakeLock: new WakeLockService(navigator, document),
-  makeInput: async () => {
-    const r = await createInput(window, app.steering);
-    return { input: r.input, tiltInput: r.tiltInput };
-  },
+  makeInput: () => { const k = new KeyboardInput(window); k.start(); return k; },
   seed: () => Math.floor(Math.random() * 2 ** 31),
 });
 
@@ -56,8 +53,7 @@ function debugEntry(): boolean {
   const p = app.progress.load();
   const destIdx = Math.max(0, DESTINATIONS.indexOf((dest ?? 'farm') as (typeof DESTINATIONS)[number]));
   app.progress.save({ ...p, totalStars: stars, ridesCompleted: destIdx, selected: (q.get('car') as never) ?? p.selected });
-  const kb = new CompositeInput([new KeyboardInput(window)]); kb.start();
-  app.input = { input: kb, tiltInput: null };
+  app.input = app.makeInput();
   switch (scene) {
     case 'garage': app.nav.garage(); break;
     case 'ride': {
@@ -69,7 +65,6 @@ function debugEntry(): boolean {
     case 'arrival': app.nav.arrival({ stars: Number(q.get('got') ?? 6), destination: DESTINATIONS[destIdx] }); break;
     case 'rest': app.nav.rest(); break;
     case 'settings': app.nav.settings(); break;
-    case 'steer': app.nav.steerSetup(); break;
     default: app.nav.start();
   }
   for (let i = 0; i < t * 30; i++) app.scenes.current?.update(1 / 30);

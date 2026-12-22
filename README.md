@@ -1,12 +1,12 @@
 # Autós játék 4 éveseknek
 
-Nyugodt, felülnézetes autós webjáték (PWA). A gyerek a készülék **döntésével** vált sávot, kikerüli a lassú
+Nyugodt, felülnézetes autós webjáték (PWA). A gyerek a képernyő **bal vagy jobb felére koppintva** vált sávot, kikerüli a lassú
 forgalmat, **csillagokat** gyűjt, és a csillagokkal **új járműveket** nyit ki. Minden felvett csillag kicsit gyorsít (összeadódik,
 felső korláttal); ütközéskor az autó simán visszaáll az alapsebességre — vesztés nincs. Egy menet ~3 perc, és mindig egy célállomáson ér véget.
 
 - Tervezési dokumentum: [`docs/2026-12-20-auto-jatek-design.md`](docs/2026-12-20-auto-jatek-design.md)
 - Megvalósítási terv: [`docs/superpowers/plans/2026-12-20-auto-jatek.md`](docs/superpowers/plans/2026-12-20-auto-jatek.md)
-- Látványvázlat: [`mockups/latvany-vazlat.html`](mockups/latvany-vazlat.html) · Döntés-teszt: [`spikes/tilt-test/`](spikes/tilt-test/index.html)
+- Látványvázlat: [`mockups/latvany-vazlat.html`](mockups/latvany-vazlat.html)
 
 ## Architektúra röviden
 
@@ -14,8 +14,8 @@ TypeScript + Canvas 2D, keretrendszer nélkül, rétegezve:
 
 | Réteg | Mappa | Felelősség | Böngészőfüggő? |
 |---|---|---|---|
-| Domain | `src/domain` | menetlogika, spawner-invariánsok, sávváltás hiszterézissel, feloldás | nem (Vitest) |
-| Bemenet | `src/input` | döntés (gravitáció alapú, gamma tartalék), érintés, billentyű | vékony |
+| Domain | `src/domain` | menetlogika, spawner-invariánsok, sávváltás, feloldás | nem (Vitest) |
+| Bemenet | `src/input` | érintés-útválasztás, billentyű | vékony |
 | Szolgáltatások | `src/services` | mentés (verziózott, hibatűrő), beállítások, hang, Wake Lock | vékony |
 | Mag | `src/core` | játékciklus (dt ≤ 50 ms, háttérben szünet), jelenetkezelő | vékony |
 | Rajzolás | `src/render` | viewport (DPR, letterbox), járművek, út, HUD | igen |
@@ -31,7 +31,7 @@ npm test            # Vitest (domain, bemenet, szolgáltatások, jelenetfolyamat
 npm run dev         # https://localhost:5173 és https://<gép-IP>:5173 a helyi hálón
 ```
 
-**Telefonos teszt (döntés):** a mozgásérzékelő csak HTTPS-en működik. A `npm run dev` saját aláírású tanúsítvánnyal
+**Tabletes teszt:** a képernyő ébren tartása (Wake Lock) és az offline mód csak HTTPS-en működik. A `npm run dev` saját aláírású tanúsítvánnyal
 indul; ugyanazon a wifin nyisd meg a `https://<gép-IP>:5173` címet, és fogadd el a tanúsítványt.
 Asztali gépen a ←/→ billentyű vagy a képszél bal/jobb felére kattintás irányít.
 
@@ -57,19 +57,15 @@ docker run -d -p 8080:80 --name auto-jatek auto-jatek
   `nginx:alpine` + statikus fájlok — nincs benne Node és forráskód.
 - **Cache-szabályok (`nginx.conf`):** `/assets/*` (hash-elt) → `immutable`, 1 év; `index.html`, `sw.js`,
   `workbox-*.js`, `manifest.webmanifest` → `no-cache` (különben a PWA-frissítés nem jut ki); ismeretlen út → `index.html`.
-- **TLS:** nem a konténer dolga; tedd egy reverse proxy (Caddy/Traefik) mögé. HTTPS nélkül a döntés nem működik.
+- **TLS:** nem a konténer dolga; tedd egy reverse proxy (Caddy/Traefik) mögé. HTTPS nélkül az offline mód és a képernyő ébren tartása nem működik.
 
 ## Szülőknek
 
 - **Telepítés:** iOS Safari → Megosztás → *Főképernyőhöz adás*; Android Chrome → *Alkalmazás telepítése*.
   Így teljes képernyőn, címsor nélkül fut, és internet nélkül is működik.
-- **Első indítás:** a nagy ▶ gombot a szülő nyomja meg — iOS ekkor kér engedélyt a mozgásérzékelőhöz. Utána
-  jön a **kormány beállítása**: tartsd a tabletet úgy, ahogy a gyerek fogja, koppints, majd fordítsd jobbra,
-  mint egy kormányt. A játék ezt a mozdulatot tanulja meg, így bármilyen készüléken és tartásban jó irányba
-  kormányoz. Ha az engedélyt elutasítják, a játék a képernyő bal/jobb felének érintésével is játszható.
+- **Irányítás:** koppintás a képernyő bal felére: balra, jobb felére: jobbra. A kék gomb dudál.
 - **Szülői beállítások:** a garázsban a jobb alsó fogaskereket **2 másodpercig nyomva tartva** (hang, zene,
-  menethossz, döntés-érzékenység, kormány beállítása, haladás törlése).
-- **Ha a kormányzás rossz irányba vagy rossz mozdulatra reagál:** Szülői beállítások → *Kormány beállítása*.
+  menethossz, haladás törlése).
 - **Gyerekbiztosítás:** iOS *Irányított hozzáférés* (Beállítások → Kisegítő lehetőségek), Android *Képernyő
   rögzítése* — így a gyerek nem tud kilépni a játékból.
 - 3 menet után a játék magától pihenőt javasol (az esti jelenetből a garázsba vezet a nagy gomb).

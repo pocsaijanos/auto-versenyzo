@@ -6,7 +6,7 @@ import { star } from '../render/shapes';
 import { fillBg, H, W } from './common';
 import type { AppContext } from './AppContext';
 
-/** Indító képernyő: az első koppintás (felhasználói gesztus) oldja fel a hangot és kéri az engedélyt. */
+/** Indító képernyő: az első koppintás (felhasználói gesztus) oldja fel a hangot. */
 export class StartScene implements Scene {
   readonly playButton = makeButton('play', W / 2, H * 0.72, 150);
   private busy = false;
@@ -25,7 +25,7 @@ export class StartScene implements Scene {
   }
 
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
-    // 'up': iOS Safari érintésnél csak a pointerup/touchend számít felhasználói gesztusnak (engedély, hang).
+    // 'up': iOS Safari érintésnél csak a pointerup/touchend számít felhasználói gesztusnak (hang).
     if (type !== 'up' || this.busy || !hit(this.playButton, x, y)) return;
     this.busy = true;
     void this.begin();
@@ -33,13 +33,11 @@ export class StartScene implements Scene {
 
   private async begin(): Promise<void> {
     const app = this.app;
-    // Mindhárom hívás ugyanabból a gesztusból indul (iOS csak így engedi).
-    const [, bundle] = await Promise.all([app.audio.unlock(), app.input ? Promise.resolve(app.input) : app.makeInput(), app.wakeLock.acquire()]);
-    app.input = bundle;
+    // Mindkét hívás ugyanabból a gesztusból indul (iOS csak így engedi).
+    app.input ??= app.makeInput();
+    await Promise.all([app.audio.unlock(), app.wakeLock.acquire()]);
     app.applySettings();
     app.audio.play('tap');
-    // Első indításkor (van döntés, de nincs betanított kormány) a szülő beállítja a kormányt.
-    if (bundle.tiltInput && !app.settings.load().steerAxis) app.nav.steerSetup();
-    else app.nav.garage();
+    app.nav.garage();
   }
 }

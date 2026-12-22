@@ -7,7 +7,7 @@ export default defineConfig(({ command, mode }) => ({
   // Relatív útvonalak: gyökérben (nginx) és alútvonalon (GitHub Pages) is működik.
   base: './',
   plugins: [
-    // HTTPS csak fejlesztéskor: a mozgásérzékelő csak biztonságos kapcsolaton működik (telefonos teszt a helyi hálón).
+    // HTTPS csak fejlesztéskor: a Wake Lock és a service worker csak biztonságos kapcsolaton működik (tabletes teszt a helyi hálón).
     ...(command === 'serve' && mode !== 'test' ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
@@ -15,7 +15,7 @@ export default defineConfig(({ command, mode }) => ({
       manifest: {
         name: 'Autós játék',
         short_name: 'Autós',
-        description: 'Nyugodt autós játék kicsiknek: dönts, gyűjts csillagot, nyiss ki új járműveket.',
+        description: 'Nyugodt autós játék kicsiknek: koppints, gyűjts csillagot, nyiss ki új járműveket.',
         lang: 'hu',
         display: 'standalone',
         orientation: 'portrait',

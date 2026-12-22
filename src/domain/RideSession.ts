@@ -1,6 +1,5 @@
 import { CONFIG } from '../config/gameConfig';
-import type { SteerIntent } from './LaneSteering';
-import { PlayerCar } from './PlayerCar';
+import { PlayerCar, type SteerIntent } from './PlayerCar';
 import { Spawner } from './Spawner';
 import { createRng } from './rng';
 import { advanceEntities, yieldProgress, SPAWN_Y, type Entity } from './entities';

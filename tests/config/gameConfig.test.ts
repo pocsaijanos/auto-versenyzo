@@ -8,9 +8,6 @@ describe('CONFIG', () => {
   it('default ride duration is one of the selectable durations', () => {
     expect(CONFIG.rideDurationsS).toContain(CONFIG.defaultRideS);
   });
-  it('sensitivity thresholds are 10 / 7 / 5 degrees', () => {
-    expect(CONFIG.sensitivityDeg).toEqual({ low: 10, medium: 7, high: 5 });
-  });
   it('road fits into the logical canvas', () => {
     expect(CONFIG.roadX + CONFIG.roadWidth).toBeLessThanOrEqual(CONFIG.logicalWidth);
   });

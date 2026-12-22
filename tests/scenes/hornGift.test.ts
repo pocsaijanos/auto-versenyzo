@@ -17,13 +17,13 @@ function harness() {
   const sounds: SoundName[] = [];
   const audio = new AudioService(() => null);
   audio.play = (n: SoundName) => { sounds.push(n); };
-  const input = { start() {}, stop() {}, calibrate() {}, poll: () => 0 as const };
+  const input = { start() {}, stop() {}, clear() {}, poll: () => 0 as const };
   const app = createApp({
     now: () => now, progress: new ProgressStore(storage), settings: new SettingsStore(storage), audio,
     wakeLock: { acquire: async () => {}, release: async () => {} },
-    makeInput: async () => ({ input, tiltInput: null }), seed: () => 7,
+    makeInput: () => input, seed: () => 7,
   });
-  app.input = { input, tiltInput: null };
+  app.input = input;
   const run = (s: number) => { for (let i = 0; i < Math.round(s * 30); i++) { now += 1000 / 30; app.scenes.current!.update(1 / 30); } };
   const down = (x: number, y: number) => { now += 500; app.scenes.current!.onPointer?.(x, y, 'down'); };
   return { app, sounds, run, down };
