@@ -20,13 +20,15 @@ export function drawSticker(c: CanvasRenderingContext2D, id: StickerId, cx: numb
   c.save(); c.translate(cx, cy); c.scale(s, s);
   c.lineCap = 'round'; c.lineJoin = 'round';
   const eye = (x: number, y: number, r = 4) => circle(c, x, y, r, P.ink);
-  const ell = (x: number, y: number, rx: number, ry: number, fill: string, rot = 0) => {
-    c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill();
+  // vékony, halvány körvonal a fehér alakokra, hogy a fehér kártyán is látsszanak
+  const edge = () => { c.strokeStyle = '#d9cfbc'; c.lineWidth = 2.5; c.stroke(); };
+  const ell = (x: number, y: number, rx: number, ry: number, fill: string, rot = 0, outline = false) => {
+    c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill(); if (outline) edge();
   };
   const poly = (fill: string, ...pts: number[]) => {
     c.fillStyle = fill; c.beginPath();
     for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i]!, pts[i + 1]!);
-    c.closePath(); c.fill();
+    c.closePath(); c.fill(); if (fill === P.panel) edge();
   };
   const line = (w: number, col: string, ...pts: number[]) => {
     c.strokeStyle = col; c.lineWidth = w; c.beginPath();
@@ -61,9 +63,9 @@ export function drawSticker(c: CanvasRenderingContext2D, id: StickerId, cx: numb
       eye(42, 6); circle(c, 60, 12, 5, P.ink);
       break;
     case 'cow': // fehér fej fekete-rózsaszín foltokkal, szarv, fül, rózsaszín orr
-      ell(-44, -22, 14, 8, '#e9e0d0', -0.4); ell(44, -22, 14, 8, '#e9e0d0', 0.4);
-      ell(-30, -38, 8, 14, '#f4ecdc', -0.3); ell(30, -38, 8, 14, '#f4ecdc', 0.3);
-      ell(0, -4, 40, 44, P.panel); ell(-22, -22, 14, 12, '#7d7b78');
+      ell(-44, -22, 14, 8, '#e9e0d0', -0.4, true); ell(44, -22, 14, 8, '#e9e0d0', 0.4, true);
+      ell(-30, -38, 8, 14, '#f4ecdc', -0.3, true); ell(30, -38, 8, 14, '#f4ecdc', 0.3, true);
+      ell(0, -4, 40, 44, P.panel, 0, true); ell(-25, -29, 12, 10, '#7d7b78');
       ell(0, 24, 28, 20, P.flower); circle(c, -10, 24, 4, '#cc8a9c'); circle(c, 10, 24, 4, '#cc8a9c');
       eye(-14, -8); eye(14, -8);
       break;
@@ -74,7 +76,7 @@ export function drawSticker(c: CanvasRenderingContext2D, id: StickerId, cx: numb
       for (const x of [-30, -18, 18, 30]) line(5, '#e59a8c', x, 22, x + (x < 0 ? -10 : 10), 40);
       ell(0, 12, 38, 26, '#e59a8c'); ell(0, 6, 28, 14, '#f0b3a6');
       line(4, '#e59a8c', -12, -6, -12, -22); line(4, '#e59a8c', 12, -6, 12, -22);
-      circle(c, -12, -26, 8, '#fffaf2'); circle(c, 12, -26, 8, '#fffaf2'); eye(-12, -26, 3.5); eye(12, -26, 3.5);
+      circle(c, -12, -26, 8, '#fffaf2'); edge(); circle(c, 12, -26, 8, '#fffaf2'); edge(); eye(-12, -26, 3.5); eye(12, -26, 3.5);
       break;
     case 'ball': // játszótéri labda: kék-sárga-piros cikkek
       circle(c, 0, 0, 46, P.blue);

@@ -108,4 +108,27 @@ describe('album screen', () => {
       expect(z.x + z.w).toBeLessThanOrEqual(540); expect(z.y + z.h).toBeLessThanOrEqual(960);
     }
   });
+
+  it('the zoom shadow applies to the card only, never to the sticker shapes', () => {
+    const h = harness(3);
+    h.app.nav.album(); h.advance(500);
+    const album = h.app.scenes.current as AlbumScene;
+    h.tap(ALBUM_LAYOUT.cells[0]!);
+    const state: Record<string, unknown> = { shadowBlur: 0 };
+    const shadowedFills: number[] = []; let fills = 0;
+    const stack: Record<string, unknown>[] = [];
+    const fns: Record<string, () => void> = {
+      save: () => { stack.push({ ...state }); }, restore: () => { Object.assign(state, stack.pop()); },
+      fill: () => { fills++; if (state.shadowBlur) shadowedFills.push(fills); },
+    };
+    const ctx = new Proxy({}, {
+      get: (_, k: string) => (k in state ? state[k] : (fns[k] ?? (() => {}))),
+      set: (_, k: string, v) => { state[k] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    h.advance(300);
+    album.render(ctx);
+    expect(shadowedFills).toHaveLength(1);
+    expect(fills - shadowedFills[0]!).toBeGreaterThan(3); // a matrica alakjai az árnyék nélküli rajzolásból jönnek
+    expect(state.shadowBlur).toBe(0);
+  });
 });

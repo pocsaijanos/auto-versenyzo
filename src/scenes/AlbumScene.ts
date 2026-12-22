@@ -63,8 +63,9 @@ export class AlbumScene implements Scene {
       const k = 1 + (ZOOM - 1) * easeOut(Math.min(1, (this.app.now() - this.zoomAt) / ZOOM_MS));
       const r = zoomRect(ALBUM_LAYOUT.cells[STICKERS.indexOf(this.zoomed)]!, k);
       c.save(); c.shadowColor = 'rgba(60,60,60,.25)'; c.shadowBlur = 24; c.shadowOffsetY = 6;
-      draw(this.zoomed, r, k);
+      c.fillStyle = P.panel; rr(c, r.x, r.y, r.w, r.h, 24); c.fill(); // az árnyék csak a kártyáé
       c.restore();
+      draw(this.zoomed, r, k);
     }
   }
 
