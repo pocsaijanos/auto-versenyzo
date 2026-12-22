@@ -64,6 +64,10 @@ export const CONFIG = {
   missionFadeS: 0.4,
   /** A frissen begyűjtött tárgy lágy „pukkanása”. */
   missionPopS: 0.3,
+  /** Útközbeni események időpontja a menethossz arányában… */
+  eventSlots: [0.3, 0.62] as const,
+  /** …a leghosszabb (5 perces) menetben. */
+  eventSlotsLong: [0.2, 0.42, 0.64] as const,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];

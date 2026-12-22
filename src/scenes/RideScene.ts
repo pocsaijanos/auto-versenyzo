@@ -30,6 +30,8 @@ export function soundsFor(e: RideEvent): SoundName[] {
     case 'item': return e.result === 'match' ? [`count${e.have}` as CountSound] : ['tap'];
     case 'missionDone': return ['missionDone'];
     case 'arrived': return []; // az érkezés jelenete szólaltatja meg a saját hangját
+    case 'reward': return ['chime'];
+    case 'cue': return e.cue === 'go' ? ['boost'] : ['tap'];
   }
 }
 

@@ -8,6 +8,7 @@ import { createRng } from '../../src/domain/rng';
 
 class FakeSpawner implements SpawnSource {
   stopped = false;
+  hold: SpawnSource['hold'] = 'none';
   queue: Entity[] = [];
   update(): Entity[] { const q = this.queue; this.queue = []; return this.stopped ? [] : q; }
 }

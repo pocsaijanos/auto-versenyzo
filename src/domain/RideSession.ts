@@ -6,6 +6,8 @@ import { advanceEntities, yieldProgress, SPAWN_Y, type Entity } from './entities
 import type { VehicleId } from './vehicles';
 import type { DestinationId } from './destinations';
 import type { MissionRunner } from './missions';
+import type { EventAction, RoadEvent, RoadEventOutcome } from './events/RoadEvent';
+import type { RoadEventDirector, SpawnHold } from './events/RoadEventDirector';
 
 export type RideEvent =
   | { type: 'star' }
@@ -13,11 +15,13 @@ export type RideEvent =
   /** `have`: az aktuális küldetésben eddig begyűjtött darab (küldetés nélkül 0). */
   | { type: 'item'; result: 'match' | 'other'; have: number }
   | { type: 'missionDone'; stars: number }
-  | { type: 'arrived'; stars: number };
+  | { type: 'arrived'; stars: number }
+  | RoadEventOutcome;
 export type RidePhase = 'driving' | 'arriving' | 'arrived';
 
 export interface SpawnSource {
   stopped: boolean;
+  hold: SpawnHold;
   update(dt: number, scrollPx: number, entities: readonly Entity[]): Entity[];
 }
 
@@ -28,6 +32,7 @@ export type RideOptions = {
   destination: DestinationId;
   spawner?: SpawnSource;
   missions?: MissionRunner;
+  events?: RoadEventDirector;
 };
 
 /** Ennyi ideig tart a célba érkezés animációja, mielőtt az `arrived` esemény jön. */
@@ -47,6 +52,8 @@ export class RideSession {
   private _stars = 0;
   private _phase: RidePhase = 'driving';
   private arrivingFor = 0;
+  /** A sebesség pillanatnyi plafonja: esemény alatt lágyan 1-re, utána vissza a maximumra. */
+  private speedCap: number = CONFIG.maxSpeedFactor;
   private readonly spawner: SpawnSource;
 
   constructor(private readonly opts: RideOptions) {
@@ -66,9 +73,25 @@ export class RideSession {
   get phase(): RidePhase { return this._phase; }
   /** 0..1 – a célba érkezés animációjának állása. */
   get arrivalProgress(): number { return Math.min(1, this.arrivingFor / ARRIVAL_ANIM_S); }
+  /** A futó útközbeni esemény, ha van. */
+  get roadEvent(): RoadEvent | null { return this.opts.events?.active ?? null; }
+  /** Az akciógomb teendője; null: nincs gomb. */
+  get action(): EventAction | null { return this.roadEvent?.action ?? null; }
+  /** A ténylegesen érvényes sebességszorzó (a futó esemény korlátaival). */
+  get effectiveSpeedFactor(): number {
+    return Math.min(this.player.speedFactor, this.speedCap) * (this.roadEvent?.speedLimit ?? 1);
+  }
+
+  pressAction(): void {
+    if (this._phase === 'driving') this.roadEvent?.press();
+  }
 
   steer(intent: SteerIntent): void {
-    if (this._phase === 'driving') this.player.steer(intent);
+    if (this._phase !== 'driving') return;
+    const e = this.roadEvent;
+    // Álló autó nem csúszik oldalra, lezárt sávba pedig nem lehet átmenni.
+    if (e && (e.speedLimit === 0 || e.blockedLane === this.player.lane + intent)) return;
+    this.player.steer(intent);
   }
 
   /**
@@ -108,10 +131,14 @@ export class RideSession {
   update(dt: number): RideEvent[] {
     if (this._phase === 'arrived') return [];
     const events: RideEvent[] = [];
-    this._elapsed += dt;
+    const active = this.roadEvent;
+    if (active?.speedLimit !== 0) this._elapsed += dt;
+    const forced = active?.forcedLane ?? null;
+    if (forced !== null) this.player.steer(Math.sign(forced - this.player.lane) as SteerIntent);
     this.player.update(dt);
+    this.easeSpeedCap(dt, active ? 1 : CONFIG.maxSpeedFactor);
 
-    const scroll = CONFIG.scrollSpeed * this.player.speedFactor * dt;
+    const scroll = Math.min(CONFIG.scrollSpeed * this.effectiveSpeedFactor * dt, active?.maxScrollPx ?? Infinity);
     this._scroll += scroll;
     this._entities = advanceEntities(this._entities, scroll);
     for (const e of this._entities) {
@@ -119,21 +146,42 @@ export class RideSession {
     }
 
     if (this._elapsed >= this.opts.durationS - this.spawnStopLeadS) this.spawner.stopped = true;
-    if (this._phase === 'driving') this.missions?.update(dt);
+    this.updateEvents(dt, scroll, events);
+    // Esemény közben nem indul új küldetés.
+    if (this._phase === 'driving' && !this.roadEvent) this.missions?.update(dt);
     this._entities.push(...this.spawner.update(dt, scroll, this._entities));
 
     this.collide(events);
 
-    if (this._phase === 'driving' && this._elapsed >= this.opts.durationS) this._phase = 'arriving';
+    if (this._phase === 'driving' && this._elapsed >= this.opts.durationS && !this.roadEvent) this._phase = 'arriving';
     if (this._phase === 'arriving') {
       this.arrivingFor += dt;
-      const trafficAhead = this._entities.some(e => e.kind === 'traffic' && e.y < CONFIG.playerY + CONFIG.carHeight);
-      if (this.arrivingFor >= ARRIVAL_ANIM_S && !trafficAhead) {
+      if (this.arrivingFor >= ARRIVAL_ANIM_S && !this.trafficAhead()) {
         this._phase = 'arrived';
         events.push({ type: 'arrived', stars: this._stars });
       }
     }
     return events;
+  }
+
+  private trafficAhead(): boolean {
+    return this._entities.some(e => e.kind === 'traffic' && e.y < CONFIG.playerY + CONFIG.carHeight);
+  }
+
+  private easeSpeedCap(dt: number, target: number): void {
+    this.speedCap += (target - this.speedCap) * (1 - Math.exp(-dt / CONFIG.speedEaseS));
+    if (Math.abs(target - this.speedCap) < 0.001) this.speedCap = target;
+  }
+
+  private updateEvents(dt: number, scroll: number, events: RideEvent[]): void {
+    const director = this.opts.events;
+    if (!director) return;
+    if (this._elapsed >= this.opts.durationS) director.cancelPending();
+    for (const o of director.update(dt, scroll, this._elapsed, this.player.lane, !this.trafficAhead())) {
+      if (o.type === 'reward') this._stars += o.stars;
+      events.push(o);
+    }
+    this.spawner.hold = director.hold;
   }
 
   private collide(events: RideEvent[]): void {

@@ -100,7 +100,7 @@ export class RideRenderer {
 
     // Sebességvonalak: minél több csillag, annál több és hosszabb – halványan, villogás nélkül.
     c.lineCap = 'round'; c.lineWidth = 5;
-    for (const k of speedStreaks(s.player.speedFactor, scroll)) {
+    for (const k of speedStreaks(s.effectiveSpeedFactor, scroll)) {
       c.strokeStyle = `rgba(255,255,255,${k.alpha.toFixed(3)})`;
       c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(k.x, k.y + k.len); c.stroke();
     }
@@ -117,7 +117,7 @@ export class RideRenderer {
       }
       else if (e.kind === 'traffic') { drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE); drawBlinker(c, e); }
     }
-    const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
+    const boostK = Math.min(1, Math.max(0, (s.effectiveSpeedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
     if (boostK > 0) { // „szélcsík” az autó mögött – a gyorsulás a saját autón is látszik
       const px = s.player.x + shakePx, top = CONFIG.playerY + surgePx + 48, len = 20 + 50 * boostK;
       c.strokeStyle = `rgba(255,255,255,${(0.2 + 0.3 * boostK).toFixed(3)})`; c.lineWidth = 5; c.lineCap = 'round';

@@ -13,4 +13,10 @@ import { soundsFor } from '../../src/scenes/RideScene';
 describe('soundsFor (ride event → sounds)', () => {
   it('a star sounds like a chime plus a rising boost', () => { expect(soundsFor({ type: 'star' })).toEqual(['chime', 'boost']); });
   it('a bump is a soft bump', () => { expect(soundsFor({ type: 'bump' })).toEqual(['bump']); });
+  it('a road event reward chimes', () => { expect(soundsFor({ type: 'reward', stars: 1 })).toEqual(['chime']); });
+  it('road event cues: step taps, go boosts, other taps', () => {
+    expect(soundsFor({ type: 'cue', cue: 'step' })).toEqual(['tap']);
+    expect(soundsFor({ type: 'cue', cue: 'go' })).toEqual(['boost']);
+    expect(soundsFor({ type: 'cue', cue: 'other' })).toEqual(['tap']);
+  });
 });

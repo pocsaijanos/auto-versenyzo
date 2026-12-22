@@ -6,6 +6,7 @@ import { CONFIG } from '../../src/config/gameConfig';
 
 class FakeSpawner implements SpawnSource {
   stopped = false;
+  hold: SpawnSource['hold'] = 'none';
   queue: Entity[] = [];
   update(): Entity[] { const q = this.queue; this.queue = []; return this.stopped ? [] : q; }
 }

@@ -1,6 +1,7 @@
 import { CONFIG } from '../config/gameConfig';
 import type { Rng } from './rng';
 import { SPAWN_Y, type Entity } from './entities';
+import type { SpawnHold } from './events/RoadEventDirector';
 import type { Item } from './items';
 
 const TRAFFIC_SKINS = ['car', 'fire', 'bus', 'tractor', 'ambulance', 'garbage', 'police', 'icecream'] as const;
@@ -26,6 +27,8 @@ export type SpawnerOptions = {
  */
 export class Spawner {
   stopped = false;
+  /** Útközbeni esemény visszatartása: `traffic` csak forgalmat, `all` mindent; az útszámlálók futnak tovább. */
+  hold: SpawnHold = 'none';
   private readonly rowGap: number;
   private readonly starRatePerPx: number;
   private readonly trafficChance: number;
@@ -52,7 +55,7 @@ export class Spawner {
     this.sinceItem += scrollPx;
     if (this.sinceRow < this.rowGap) return [];
     this.sinceRow -= this.rowGap;
-    return this.spawnRow(entities);
+    return this.hold === 'all' ? [] : this.spawnRow(entities);
   }
 
   private spawnRow(entities: readonly Entity[]): Entity[] {
@@ -74,7 +77,7 @@ export class Spawner {
       }
     }
     const traffic = entities.filter(e => e.kind === 'traffic').length;
-    if (traffic < CONFIG.maxVehiclesOnScreen && this.rng() < this.trafficChance) {
+    if (this.hold !== 'traffic' && traffic < CONFIG.maxVehiclesOnScreen && this.rng() < this.trafficChance) {
       return [{ id: this.nextId++, kind: 'traffic', lane: this.pick(this.lanes()), y: SPAWN_Y, skin: this.pick(this.skins) }];
     }
     return [];
