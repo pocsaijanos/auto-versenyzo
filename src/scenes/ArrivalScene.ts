@@ -9,8 +9,8 @@ import { landmark, SCENERY } from '../render/RideRenderer';
 import { CONFIG } from '../config/gameConfig';
 import type { DestinationId } from '../domain/destinations';
 import type { AppContext } from './AppContext';
-import { giftFor } from '../domain/gifts';
-import { drawGift, drawGiftBox } from '../render/gifts';
+import { stickerForRide, type StickerId } from '../domain/stickers';
+import { drawGiftBox, drawSticker } from '../render/stickers';
 
 export type RideResult = { stars: number; destination?: DestinationId };
 
@@ -23,6 +23,8 @@ export type GiftState = 'hidden' | 'closed' | 'open';
 
 export class ArrivalScene implements Scene {
   readonly newVehicle: VehicleId | null;
+  /** A most befejezett menet matricája (a menetszám növelése előtti értékből). */
+  readonly sticker: StickerId;
   readonly againButton = makeButton('again', W / 2 - 120, H - 120, 120);
   readonly garageButton = makeButton('garage', W / 2 + 120, H - 120, 120);
   private readonly before: number;
@@ -38,6 +40,7 @@ export class ArrivalScene implements Scene {
   constructor(private readonly app: AppContext, readonly result: RideResult) {
     const p = app.progress.load();
     this.before = p.totalStars;
+    this.sticker = stickerForRide(p.ridesCompleted);
     this.vehicle = p.selected;
     const after = p.totalStars + result.stars;
     app.progress.save({ ...p, totalStars: after, ridesCompleted: p.ridesCompleted + 1 });
@@ -95,7 +98,7 @@ export class ArrivalScene implements Scene {
       const k = Math.min(1, (this.t - this.giftAt) / 0.5), drop = (1 - (1 - k) ** 3);
       const lid = this.giftState === 'open' ? Math.min(1, (this.t - this.openedAt) / 0.5) : 0;
       drawGiftBox(c, GIFT_X, GIFT_Y - (1 - drop) * 80, lid);
-      if (lid > 0) drawGift(c, giftFor(this.result.destination ?? 'farm'), GIFT_X, GIFT_Y - 60 - lid * 70, 0.4 + 0.6 * lid);
+      if (lid > 0) drawSticker(c, this.sticker, GIFT_X, GIFT_Y - 60 - lid * 70, 0.4 + 0.6 * lid);
     }
     if (this.buttonsVisible) {
       drawButton(c, this.againButton, P.green);

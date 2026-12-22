@@ -27,7 +27,7 @@ const shots = [
   ['ride-arriving', '?scene=ride&dest=grandma&t=181.3'],
   ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
   ['arrival-gift-closed', '?scene=arrival&stars=10&got=3&t=2.6&dest=farm'],
-  ...['beach', 'playground', 'grandma', 'forest'].map(d => [`arrival-gift-${d}`, `?scene=arrival&stars=10&got=3&t=6&dest=${d}`]),
+  ...Array.from({ length: 15 }, (_, n) => [`arrival-sticker-${String(n).padStart(2, '0')}`, `?scene=arrival&stars=10&got=3&t=6&rides=${n}`]),
   ['arrival-buttons', '?scene=arrival&stars=10&got=3&t=6&dest=farm'],
   ['rest', '?scene=rest'],
   ['settings', '?scene=settings'],

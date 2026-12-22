@@ -44,15 +44,17 @@ canvas.addEventListener('pointerup', pointer('up'));
 canvas.addEventListener('pointercancel', pointer('up'));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings&dest=beach&t=20&stars=30 */
+/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings&dest=beach&rides=7&t=20&stars=30 */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
   const scene = q.get('scene');
   if (!scene) return false;
   const stars = Number(q.get('stars') ?? 0), dest = q.get('dest'), t = Number(q.get('t') ?? 0);
   const p = app.progress.load();
-  const destIdx = Math.max(0, DESTINATIONS.indexOf((dest ?? 'farm') as (typeof DESTINATIONS)[number]));
-  app.progress.save({ ...p, totalStars: stars, ridesCompleted: destIdx, selected: (q.get('car') as never) ?? p.selected });
+  // ?rides=N: N menet van megtéve (a cél és a matrica ebből jön); nélküle a ?dest dönt
+  const rides = q.has('rides') ? Math.max(0, Math.floor(Number(q.get('rides')))) : null;
+  const destIdx = rides !== null ? rides % DESTINATIONS.length : Math.max(0, DESTINATIONS.indexOf((dest ?? 'farm') as (typeof DESTINATIONS)[number]));
+  app.progress.save({ ...p, totalStars: stars, ridesCompleted: rides ?? destIdx, selected: (q.get('car') as never) ?? p.selected });
   app.input = app.makeInput();
   switch (scene) {
     case 'garage': app.nav.garage(); break;

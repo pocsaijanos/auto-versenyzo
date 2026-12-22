@@ -6,8 +6,6 @@ import { RestScene } from '../../src/scenes/RestScene';
 import { ProgressStore } from '../../src/services/ProgressStore';
 import { SettingsStore } from '../../src/services/SettingsStore';
 import { AudioService, type SoundName } from '../../src/services/AudioService';
-import { DESTINATIONS } from '../../src/domain/destinations';
-import { giftFor } from '../../src/domain/gifts';
 import { MemStorage } from '../helpers/MemStorage';
 import { CONFIG } from '../../src/config/gameConfig';
 
@@ -80,9 +78,11 @@ describe('horn button and touch steering in the ride', () => {
 });
 
 describe('gift on arrival', () => {
-  it('every destination has its own gift', () => {
-    const gifts = DESTINATIONS.map(giftFor);
-    expect(new Set(gifts).size).toBe(DESTINATIONS.length);
+  it('az érkezés a most befejezett menet matricáját adja', () => {
+    const h = harness();
+    h.app.progress.save({ ...h.app.progress.load(), ridesCompleted: 5 });
+    h.app.nav.arrival({ stars: 2, destination: 'farm' });
+    expect((h.app.scenes.current as ArrivalScene).sticker).toBe('cow');
   });
   it('after the stars a gift box appears; buttons only after it is opened', () => {
     const h = harness(); h.app.nav.arrival({ stars: 2, destination: 'beach' });
