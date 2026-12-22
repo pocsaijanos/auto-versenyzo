@@ -6,6 +6,7 @@ felső korláttal); ütközéskor az autó simán visszaáll az alapsebességre 
 
 - Tervezési dokumentum: [`docs/2026-12-20-auto-jatek-design.md`](docs/2026-12-20-auto-jatek-design.md)
 - Megvalósítási terv: [`docs/superpowers/plans/2026-12-20-auto-jatek.md`](docs/superpowers/plans/2026-12-20-auto-jatek.md)
+- Küldetések és események: [specifikáció](docs/2026-12-22-kuldetesek-design.md), [terv](docs/superpowers/plans/2026-12-22-kuldetesek.md)
 - Látványvázlat: [`mockups/latvany-vazlat.html`](mockups/latvany-vazlat.html)
 
 ## Architektúra röviden
