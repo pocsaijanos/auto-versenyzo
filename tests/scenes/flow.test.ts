@@ -33,7 +33,7 @@ function harness(initialStars = 0) {
     makeInput: () => { calls.push('makeInput'); return fakeInput; },
     seed: () => 7,
   });
-  if (initialStars) app.progress.save({ version: 1, totalStars: initialStars, selected: 'car', ridesCompleted: 0 });
+  if (initialStars) app.progress.save({ version: 1, totalStars: initialStars, selected: 'car', ridesCompleted: 0, mission: { level: 1, streak: 0 } });
   const advance = (ms: number) => { now += ms; };
   /** Jelenet frissítése valós lépésekben. */
   const run = (seconds: number) => {

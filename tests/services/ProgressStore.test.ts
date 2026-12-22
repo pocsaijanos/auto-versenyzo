@@ -24,9 +24,25 @@ describe('ProgressStore', () => {
   });
   it('roundtrips save → load', () => {
     const ps = new ProgressStore(new MemStorage());
-    const p = { version: 1 as const, totalStars: 50, selected: 'bus' as const, ridesCompleted: 4 };
+    const p = { version: 1 as const, totalStars: 50, selected: 'bus' as const, ridesCompleted: 4, mission: { level: 3 as const, streak: 1 as const } };
     ps.save(p);
     expect(ps.load()).toEqual(p);
+  });
+  it.each([
+    undefined, null, [], { level: 9, streak: 0 }, { level: 0, streak: 0 }, { level: 2.5, streak: 0 },
+    { level: 'x' }, { level: 2 }, { level: 2, streak: 2 },
+  ])('a missing or broken mission level (%j) keeps the progress', mission => {
+    const st = new MemStorage();
+    st.setItem('auto-jatek.progress', JSON.stringify({ version: 1, totalStars: 60, selected: 'bus', ridesCompleted: 7, mission }));
+    expect(new ProgressStore(st).load())
+      .toEqual({ version: 1, totalStars: 60, selected: 'bus', ridesCompleted: 7, mission: { level: 1, streak: 0 } });
+  });
+  it('defaults start at level 1 and are never shared mutable objects', () => {
+    const ps = new ProgressStore(new MemStorage());
+    expect(ps.load().mission).toEqual({ level: 1, streak: 0 });
+    expect(Object.isFrozen(DEFAULT_PROGRESS.mission)).toBe(true);
+    ps.load().mission.level = 4;
+    expect(ps.load().mission.level).toBe(1);
   });
   it('save swallows storage errors', () => {
     const st = new MemStorage(); st.setItem = () => { throw new Error('QuotaExceeded'); };

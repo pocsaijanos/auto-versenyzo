@@ -21,7 +21,7 @@ function harness(rides = 0) {
     makeInput: () => ({ start() {}, stop() {}, clear() {}, poll: () => 0 }),
     seed: () => 7,
   });
-  app.progress.save({ version: 1, totalStars: 0, selected: 'car', ridesCompleted: rides });
+  app.progress.save({ version: 1, totalStars: 0, selected: 'car', ridesCompleted: rides, mission: { level: 1, streak: 0 } });
   const advance = (ms: number) => { now += ms; };
   const tap = (b: { x: number; y: number; w: number; h: number }) => {
     if (!app.scenes.acceptsInput()) return;

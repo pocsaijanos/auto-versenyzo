@@ -40,6 +40,18 @@ export const CONFIG = {
   yieldSignalMinDistPx: 220,
   /** Az index villogási periódusa (s). */
   blinkPeriodS: 0.5,
+  /** Gyűjtendő darabszám küldetésszintenként (1–5). */
+  missionNeed: [1, 3, 3, 4, 5] as const,
+  /** Két küldetés közötti szünet (s). */
+  missionGapS: 8,
+  missionRewardStars: 2,
+  maxDistractorsInRow: 2,
+  /** Ekkora eséllyel jön csali a 3. szinttől. */
+  distractorChance: 0.4,
+  /** Legfeljebb ennyi tévesztés számít jó küldetésnek… */
+  levelUpMaxWrong: 1,
+  /** …ennyitől viszont egy szinttel lejjebb lépünk. */
+  levelDownMinWrong: 3,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];
