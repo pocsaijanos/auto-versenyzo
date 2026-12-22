@@ -38,7 +38,7 @@ describe('AudioService', () => {
   it('plays clearly but gently: audible peak 0.12–0.35, soft attack ≥ 20 ms, only sine/triangle', async () => {
     const { ctx, audio } = make();
     await audio.unlock(); audio.setEnabled(true, false);
-    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap', 'boost', 'horn', 'gift'] as const) audio.play(n);
+    for (const n of ['chime', 'bump', 'arrive', 'unlock', 'tap', 'boost', 'horn', 'gift', 'count1', 'count2', 'count3', 'count4', 'count5', 'missionDone'] as const) audio.play(n);
     expect(ctx.oscs.length).toBeGreaterThan(0);
     for (const g of ctx.gains.slice(1)) {
       expect(peak(g)).toBeLessThanOrEqual(0.35);
@@ -82,5 +82,19 @@ describe('AudioService', () => {
     const f = ctx.oscs[0]!.frequency.events;
     expect(f.length).toBeGreaterThanOrEqual(2);
     expect(f.at(-1)![1]).toBeGreaterThan(f[0]![1]);
+  });
+  it('count1…count5 rise in pitch', async () => {
+    const { ctx, audio } = make();
+    await audio.unlock(); audio.setEnabled(true, false);
+    for (const n of ['count1', 'count2', 'count3', 'count4', 'count5'] as const) audio.play(n);
+    const f = ctx.oscs.map(o => o.frequency.events[0]![1]);
+    expect(f).toHaveLength(5);
+    for (let i = 1; i < f.length; i++) expect(f[i]!).toBeGreaterThan(f[i - 1]!);
+  });
+  it('missionDone starts after the last count, so the two do not smear', async () => {
+    const { ctx, audio } = make();
+    await audio.unlock(); audio.setEnabled(true, false);
+    audio.play('missionDone');
+    for (const g of ctx.gains.slice(1)) expect(g.gain.events[0]![2]).toBeGreaterThanOrEqual(0.3);
   });
 });

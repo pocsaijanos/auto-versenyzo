@@ -54,6 +54,16 @@ export const CONFIG = {
   levelUpMaxWrong: 1,
   /** …ennyitől viszont egy szinttel lejjebb lépünk. */
   levelDownMinWrong: 3,
+  /** Küldetéspanel: az első küldetés ennyi ideig látszik nagyban… */
+  missionIntroS: 2.5,
+  /** …majd ennyi idő alatt húzódik a panelbe. */
+  missionShrinkS: 0.4,
+  /** Kész küldetés teli panelje ennyi ideig marad. */
+  missionDoneHoldS: 1.2,
+  /** A panel be- és elhalványulása. */
+  missionFadeS: 0.4,
+  /** A frissen begyűjtött tárgy lágy „pukkanása”. */
+  missionPopS: 0.3,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];

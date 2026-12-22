@@ -1,10 +1,16 @@
-export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost' | 'horn' | 'gift';
+export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost' | 'horn' | 'gift' | CountSound | 'missionDone';
+export type CountSound = `count${1 | 2 | 3 | 4 | 5}`;
 
 /** f2: ha megadott, a hang f-ről f2-re csúszik (pl. gyorsulás „suhanása”). */
 type Note = { f: number; f2?: number; at: number; dur: number; peak: number; type: OscillatorType };
 
 const PENTA = [392, 440, 523.25, 587.33, 659.25]; // G A C D E – nyugodt, disszonancia nélküli
+/** Számolás: a begyűjtött darabbal együtt emelkedő hang. */
+const count = (i: number): Note[] => [{ f: PENTA[i]!, at: 0, dur: 0.3, peak: 0.2, type: 'sine' }];
 const SOUNDS: Record<SoundName, Note[]> = {
+  count1: count(0), count2: count(1), count3: count(2), count4: count(3), count5: count(4),
+  // Kész küldetés: az utolsó számoló hang után indul, hogy ne mosódjon rá.
+  missionDone: [783.99, 1046.5, 1318.5].map((f, i) => ({ f, at: 0.3 + i * 0.14, dur: 0.5, peak: 0.2, type: 'sine' as const })),
   // Tablethangszórón is jól hallható, de puha (lassú felfutás, csak szinusz/háromszög).
   chime: [{ f: 1046.5, at: 0, dur: 0.35, peak: 0.25, type: 'sine' }, { f: 1318.5, at: 0.08, dur: 0.4, peak: 0.2, type: 'sine' }],
   bump: [{ f: 160, at: 0, dur: 0.25, peak: 0.3, type: 'triangle' }],

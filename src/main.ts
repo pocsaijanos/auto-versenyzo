@@ -10,6 +10,7 @@ import { WakeLockService } from './services/WakeLockService';
 import { safeStorage } from './services/safeStorage';
 import { DESTINATIONS } from './domain/destinations';
 import type { RideScene } from './scenes/RideScene';
+import type { MissionLevel } from './domain/missions';
 import { ALBUM_LAYOUT } from './scenes/AlbumScene';
 import { routePointer } from './input/pointerRouting';
 
@@ -45,7 +46,8 @@ canvas.addEventListener('pointerup', pointer('up'));
 canvas.addEventListener('pointercancel', pointer('up'));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30 */
+/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30
+ *  küldetés: &level=3 (mentett szint) &seed=5 &item (tárgy az úton) &collect=N (N tárgy begyűjtve) &wait=S (még S mp) */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
   const scene = q.get('scene');
@@ -55,7 +57,9 @@ function debugEntry(): boolean {
   // ?rides=N: N menet van megtéve (a cél és a matrica ebből jön); nélküle a ?dest dönt
   const rides = q.has('rides') ? Math.max(0, Math.floor(Number(q.get('rides')))) : null;
   const destIdx = rides !== null ? rides % DESTINATIONS.length : Math.max(0, DESTINATIONS.indexOf((dest ?? 'farm') as (typeof DESTINATIONS)[number]));
-  app.progress.save({ ...p, totalStars: stars, ridesCompleted: rides ?? destIdx, selected: (q.get('car') as never) ?? p.selected });
+  app.progress.save({ ...p, totalStars: stars, ridesCompleted: rides ?? destIdx, selected: (q.get('car') as never) ?? p.selected,
+    mission: q.has('level') ? { level: Number(q.get('level')) as MissionLevel, streak: 0 } : p.mission }); // a tároló 1–5-re ellenőrzi
+  if (q.has('seed')) app.seed = () => Number(q.get('seed'));
   app.input = app.makeInput();
   switch (scene) {
     case 'garage': app.nav.garage(); break;
@@ -75,6 +79,15 @@ function debugEntry(): boolean {
   if (scene === 'album' && q.has('zoom')) { // ?zoom=N: az N. cella nagyítva
     const b = ALBUM_LAYOUT.cells[Number(q.get('zoom'))]!;
     app.scenes.current?.onPointer?.(b.x + b.w / 2, b.y + b.h / 2, 'down');
+  }
+  if (scene === 'ride') {
+    const r = app.scenes.current as RideScene;
+    const step = (s: number) => { for (let i = 0; i < s * 30; i++) r.update(1 / 30); };
+    const m = r.session.missions!.current;
+    for (let i = 0; m && i < Number(q.get('collect') ?? 0); i++) r.session.missions!.collect(m.target);
+    step(Number(q.get('wait') ?? 0));
+    const visible = () => r.session.entities.some(e => e.kind === 'item' && e.y > 300 && e.y < 600);
+    for (let i = 0; q.has('item') && i < 3000 && !visible(); i++) r.update(1 / 30);
   }
   if (q.has('honk') && scene === 'ride') { // ?honk: az első elérhető autó félrehúzódásának közepe
     const r = app.scenes.current as RideScene;

@@ -11,6 +11,6 @@ describe('shakeOffset', () => {
 
 import { soundsFor } from '../../src/scenes/RideScene';
 describe('soundsFor (ride event → sounds)', () => {
-  it('a star sounds like a chime plus a rising boost', () => { expect(soundsFor('star')).toEqual(['chime', 'boost']); });
-  it('a bump is a soft bump', () => { expect(soundsFor('bump')).toEqual(['bump']); });
+  it('a star sounds like a chime plus a rising boost', () => { expect(soundsFor({ type: 'star' })).toEqual(['chime', 'boost']); });
+  it('a bump is a soft bump', () => { expect(soundsFor({ type: 'bump' })).toEqual(['bump']); });
 });

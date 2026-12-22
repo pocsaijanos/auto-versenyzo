@@ -1,5 +1,8 @@
 import type { Scene } from '../core/SceneManager';
-import { RideSession } from '../domain/RideSession';
+import { RideSession, type RideEvent } from '../domain/RideSession';
+import { MissionRunner } from '../domain/missions';
+import { createRng } from '../domain/rng';
+import { drawMissionPanel, MissionHud } from '../render/missionPanel';
 import { destinationFor } from '../domain/destinations';
 import { P } from '../render/palette';
 import { RideRenderer } from '../render/RideRenderer';
@@ -7,7 +10,7 @@ import { surgeOffset } from '../render/speedFx';
 import { drawButton, hit, makeButton } from '../render/ui';
 import { H, W } from './common';
 import type { AppContext } from './AppContext';
-import type { SoundName } from '../services/AudioService';
+import type { CountSound, SoundName } from '../services/AudioService';
 
 const SHAKE_S = 0.3, SHAKE_PX = 3;
 /** Két dudálás között legalább ennyi idő telik el (sok koppintás se legyen zajos). */
@@ -20,8 +23,14 @@ export function shakeOffset(sinceBumpS: number): number {
 }
 
 /** Menet-esemény → lejátszandó hangok. A csillag „csilingel” és egy emelkedő „suhanással” jelzi a gyorsulást. */
-export function soundsFor(type: 'star' | 'bump'): SoundName[] {
-  return type === 'star' ? ['chime', 'boost'] : ['bump'];
+export function soundsFor(e: RideEvent): SoundName[] {
+  switch (e.type) {
+    case 'star': return ['chime', 'boost'];
+    case 'bump': return ['bump'];
+    case 'item': return e.result === 'match' ? [`count${e.have}` as CountSound] : ['tap'];
+    case 'missionDone': return ['missionDone'];
+    case 'arrived': return []; // az érkezés jelenete szólaltatja meg a saját hangját
+  }
 }
 
 export class RideScene implements Scene {
@@ -35,12 +44,17 @@ export class RideScene implements Scene {
   private surgeT = Infinity;
   private hornT = Infinity;
   private done = false;
+  private readonly hud: MissionHud;
 
   constructor(private readonly app: AppContext) {
     const s = app.settings.load(), p = app.progress.load();
+    const seed = app.seed();
     this.session = new RideSession({
-      durationS: s.rideSeconds, seed: app.seed(), vehicle: p.selected, destination: destinationFor(p.ridesCompleted),
+      durationS: s.rideSeconds, seed, vehicle: p.selected, destination: destinationFor(p.ridesCompleted),
+      // Saját véletlenforrás, hogy a küldetés sorsolása ne tolja el a forgalomét.
+      missions: new MissionRunner(createRng((seed ^ 0x5bd1e995) >>> 0), p.mission),
     });
+    this.hud = new MissionHud(this.session.missions!.current);
   }
 
   enter(): void {
@@ -58,16 +72,21 @@ export class RideScene implements Scene {
     const intent = this.app.input?.poll() ?? 0;
     this.session.steer(intent);
     this.shakeT += dt; this.surgeT += dt; this.hornT += dt;
-    for (const e of this.session.update(dt)) {
-      if (e.type === 'star' || e.type === 'bump') for (const n of soundsFor(e.type)) this.app.audio.play(n);
+    const events = this.session.update(dt);
+    this.hud.update(dt, this.session.missions!.current);
+    for (const e of events) {
+      for (const n of soundsFor(e)) this.app.audio.play(n);
       if (e.type === 'star') this.surgeT = 0;
       else if (e.type === 'bump') this.shakeT = 0;
+      else if (e.type === 'missionDone') this.app.progress.save({ ...this.app.progress.load(), mission: this.session.missions!.skill });
       else if (e.type === 'arrived') { this.done = true; this.app.nav.arrival({ stars: e.stars, destination: this.session.destination }); return; }
     }
   }
 
   render(c: CanvasRenderingContext2D): void {
     this.renderer.render(c, this.session, shakeOffset(this.shakeT), surgeOffset(this.surgeT), this.hornT);
+    const { mission, introT, alpha, popT } = this.hud;
+    if (mission) drawMissionPanel(c, mission, introT, alpha, popT);
     drawButton(c, this.hornButton, P.blue);
     if (this.paused) {
       c.fillStyle = 'rgba(244,239,230,.7)'; c.fillRect(0, 0, W, H);

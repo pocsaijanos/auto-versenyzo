@@ -24,6 +24,12 @@ const shots = [
   ['ride-maxspeed', '?scene=ride&dest=farm&t=2&boost=7'],
   ['ride-honk-blink', '?scene=ride&dest=farm&t=1&honk=3&freeze'],
   ['ride-honk-yield', '?scene=ride&dest=farm&t=1&honk=30&freeze'],
+  ...[1, 3, 5].flatMap(l => [
+    [`mission-${l}-intro`, `?scene=ride&level=${l}&seed=3&t=1&freeze`],
+    [`mission-${l}-mid`, `?scene=ride&level=${l}&seed=3&t=4&collect=${l === 1 ? 0 : l - 2 || 1}&wait=0.5&freeze`],
+    [`mission-${l}-done`, `?scene=ride&level=${l}&seed=3&t=4&collect=${l === 1 ? 1 : l}&wait=0.5&freeze`],
+    [`mission-${l}-item`, `?scene=ride&level=${l}&seed=3&t=4&item&freeze`],
+  ]),
   ['ride-arriving', '?scene=ride&dest=grandma&t=181.3'],
   ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
   ['arrival-gift-closed', '?scene=arrival&stars=10&got=3&t=2.6&dest=farm'],

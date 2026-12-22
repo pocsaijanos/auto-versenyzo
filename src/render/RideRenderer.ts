@@ -8,6 +8,7 @@ import { P } from './palette';
 import { circle, rr, star } from './shapes';
 import { drawVehicle, vehicleSize } from './vehicleSprites';
 import { drawStarBar } from './ui';
+import { drawItem } from './items';
 
 export const VEHICLE_SCALE = CONFIG.carHeight / 64;
 const W = CONFIG.logicalWidth, H = CONFIG.logicalHeight;
@@ -109,6 +110,11 @@ export class RideRenderer {
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
+      else if (e.kind === 'item') { // világos korong, hogy minden szín elüssön az úttól
+        const x = laneCenterX(e.lane);
+        circle(c, x, e.y, 34, 'rgba(255,250,242,.85)');
+        drawItem(c, e.item!, x, e.y, 52);
+      }
       else if (e.kind === 'traffic') { drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE); drawBlinker(c, e); }
     }
     const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
