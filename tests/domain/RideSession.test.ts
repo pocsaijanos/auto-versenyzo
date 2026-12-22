@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { RideSession, type SpawnSource } from '../../src/domain/RideSession';
 import type { Entity } from '../../src/domain/entities';
 import { CONFIG } from '../../src/config/gameConfig';
+import { MissionRunner, type MissionLevel } from '../../src/domain/missions';
+import { distractors, type Item } from '../../src/domain/items';
+import { createRng } from '../../src/domain/rng';
 
 class FakeSpawner implements SpawnSource {
   stopped = false;
@@ -104,5 +107,82 @@ describe('RideSession traffic skins', () => {
     const skins = new Set<string>();
     for (let i = 0; i < 120 * 30; i++) { s.update(1 / 30); s.entities.forEach(e => e.skin && skins.add(e.skin)); }
     expect(skins.has('bus')).toBe(false);
+  });
+});
+
+describe('RideSession küldetés', () => {
+  let nextId = 100;
+  const drop = (sp: FakeSpawner, item: Item) =>
+    sp.queue.push({ id: nextId++, kind: 'item', lane: 1, y: CONFIG.playerY - 100, item });
+  const setup = (level: MissionLevel = 2) => {
+    const sp = new FakeSpawner();
+    const missions = new MissionRunner(createRng(4), { level, streak: 0 });
+    const s = new RideSession({ ...base, spawner: sp, missions });
+    return { sp, missions, s, target: missions.current!.target };
+  };
+  const collect = (s: RideSession, sp: FakeSpawner, item: Item) => { drop(sp, item); return run(s, 1.5); };
+
+  it('a jó tárgy számít, és a menet jelzi', () => {
+    const { sp, s, target, missions } = setup();
+    expect(s.missions).toBe(missions);
+    expect(collect(s, sp, target)).toEqual([{ type: 'item', result: 'match', have: 1 }]);
+    expect(s.entities).toEqual([]);
+  });
+
+  it('a kész küldetés +2 csillag, gyorsítás nélkül', () => {
+    const { sp, s, target } = setup(1);
+    expect(collect(s, sp, target)).toEqual([
+      { type: 'item', result: 'match', have: 1 },
+      { type: 'missionDone', stars: 2 },
+    ]);
+    expect(s.starsCollected).toBe(2);
+    expect(s.player.speedFactor).toBe(1);
+  });
+
+  it('a rossz tárgy nem lassít és nem vesz el csillagot', () => {
+    const { sp, s, target } = setup();
+    sp.queue.push({ id: 1, kind: 'star', lane: 1, y: CONFIG.playerY - 100 });
+    run(s, 3);
+    collect(s, sp, target);
+    const speed = s.player.speedFactor;
+    expect(collect(s, sp, distractors(target, false)[0]!)).toEqual([{ type: 'item', result: 'other', have: 1 }]);
+    expect(s.starsCollected).toBe(1);
+    expect(s.player.speedFactor).toBeGreaterThanOrEqual(speed);
+  });
+
+  it('a kész küldetés útón maradt tárgyának nincs hatása', () => {
+    const { sp, s, target } = setup(1);
+    collect(s, sp, target);
+    expect(collect(s, sp, target)).toEqual([{ type: 'item', result: 'other', have: 0 }]);
+    expect(s.starsCollected).toBe(2);
+  });
+
+  it('a szünet után új küldetés indul', () => {
+    const { sp, s, target, missions } = setup(1);
+    collect(s, sp, target);
+    run(s, CONFIG.missionGapS);
+    expect(missions.current).not.toBeNull();
+  });
+
+  it('az érkezés alatt nem indul új küldetés', () => {
+    const sp = new FakeSpawner();
+    const missions = new MissionRunner(createRng(4), { level: 1, streak: 0 });
+    const s = new RideSession({ ...base, durationS: 2, spawner: sp, missions });
+    missions.collect(missions.current!.target); // innen indul a 8 s szünet
+    run(s, CONFIG.missionGapS + 5);
+    expect(missions.current).toBeNull();
+  });
+
+  it('a valódi spawner küldetéssel tárgyakat tesz az útra', () => {
+    const s = new RideSession({ ...base, missions: new MissionRunner(createRng(4), { level: 2, streak: 0 }) });
+    let seen = false;
+    for (let i = 0; i < 60 * 30; i++) { s.update(1 / 30); seen ||= s.entities.some(e => e.kind === 'item' && !!e.item); }
+    expect(seen).toBe(true);
+  });
+
+  it('küldetés nélkül a menet változatlan', () => {
+    const s = new RideSession(base);
+    expect(s.missions).toBeNull();
+    for (let i = 0; i < 120 * 30; i++) { s.update(1 / 30); expect(s.entities.some(e => e.kind === 'item')).toBe(false); }
   });
 });

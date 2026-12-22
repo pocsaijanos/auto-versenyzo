@@ -5,8 +5,15 @@ import { createRng } from './rng';
 import { advanceEntities, yieldProgress, SPAWN_Y, type Entity } from './entities';
 import type { VehicleId } from './vehicles';
 import type { DestinationId } from './destinations';
+import type { MissionRunner } from './missions';
 
-export type RideEvent = { type: 'star' } | { type: 'bump' } | { type: 'arrived'; stars: number };
+export type RideEvent =
+  | { type: 'star' }
+  | { type: 'bump' }
+  /** `have`: az aktuális küldetésben eddig begyűjtött darab (küldetés nélkül 0). */
+  | { type: 'item'; result: 'match' | 'other'; have: number }
+  | { type: 'missionDone'; stars: number }
+  | { type: 'arrived'; stars: number };
 export type RidePhase = 'driving' | 'arriving' | 'arrived';
 
 export interface SpawnSource {
@@ -20,6 +27,7 @@ export type RideOptions = {
   vehicle: VehicleId;
   destination: DestinationId;
   spawner?: SpawnSource;
+  missions?: MissionRunner;
 };
 
 /** Ennyi ideig tart a célba érkezés animációja, mielőtt az `arrived` esemény jön. */
@@ -30,6 +38,7 @@ export class RideSession {
   readonly player = new PlayerCar();
   readonly vehicle: VehicleId;
   readonly destination: DestinationId;
+  readonly missions: MissionRunner | null;
   /** A menet vége előtt ennyivel áll le a spawner, hogy a forgalom kiürüljön. */
   readonly spawnStopLeadS: number;
   private _entities: Entity[] = [];
@@ -43,7 +52,8 @@ export class RideSession {
   constructor(private readonly opts: RideOptions) {
     this.vehicle = opts.vehicle;
     this.destination = opts.destination;
-    this.spawner = opts.spawner ?? new Spawner(createRng(opts.seed), { excludeSkin: opts.vehicle });
+    this.missions = opts.missions ?? null;
+    this.spawner = opts.spawner ?? new Spawner(createRng(opts.seed), { excludeSkin: opts.vehicle, items: opts.missions });
     const approach = CONFIG.scrollSpeed * (1 - CONFIG.trafficSpeedFactor);
     this.spawnStopLeadS = (CONFIG.playerY + CONFIG.carHeight - SPAWN_Y) / approach;
   }
@@ -83,7 +93,7 @@ export class RideSession {
     return true;
   }
 
-  /** Szabad szomszéd sáv: nincs mellette autó, és fölötte sincs csillag (az „átmenne” rajta). */
+  /** Szabad szomszéd sáv: nincs mellette autó, és fölötte sincs csillag vagy tárgy (az „átmenne” rajta). */
   private yieldLane(car: Entity): number | undefined {
     const gap = (l: number) => Math.min(Infinity, ...this._entities
       .filter(o => o !== car && o.kind === 'traffic' && (o.lane === l || o.fromLane === l && yieldProgress(o) < 1))
@@ -91,7 +101,7 @@ export class RideSession {
     const free = [car.lane - 1, car.lane + 1]
       .filter(l => l >= 0 && l < CONFIG.laneCount)
       .filter(l => gap(l) >= CONFIG.carHeight * 1.6)
-      .filter(l => !this._entities.some(o => o.kind === 'star' && o.lane === l && o.y < car.y + CONFIG.carHeight));
+      .filter(l => !this._entities.some(o => o.kind !== 'traffic' && o.lane === l && o.y < car.y + CONFIG.carHeight));
     return free.sort((a, b) => gap(b) - gap(a))[0];
   }
 
@@ -109,6 +119,7 @@ export class RideSession {
     }
 
     if (this._elapsed >= this.opts.durationS - this.spawnStopLeadS) this.spawner.stopped = true;
+    if (this._phase === 'driving') this.missions?.update(dt);
     this._entities.push(...this.spawner.update(dt, scroll, this._entities));
 
     this.collide(events);
@@ -130,16 +141,31 @@ export class RideSession {
     for (const e of this._entities) {
       if (e.lane !== lane) continue;
       const dy = Math.abs(e.y - CONFIG.playerY);
-      if (e.kind === 'star' && !e.collected && dy < CONFIG.carHeight / 2 + 20) {
+      const reached = dy < CONFIG.carHeight / 2 + 20;
+      if (e.kind === 'star' && !e.collected && reached) {
         e.collected = true;
         this._stars++;
         this.player.collectStar();
         events.push({ type: 'star' });
+      } else if (e.kind === 'item' && !e.collected && reached) {
+        e.collected = true;
+        this.collectItem(e, events);
       } else if (e.kind === 'traffic' && !e.hit && dy < CONFIG.carHeight * 0.85) {
         e.hit = true;
         if (this.player.bump()) events.push({ type: 'bump' });
       }
     }
     this._entities = this._entities.filter(e => !e.collected);
+  }
+
+  private collectItem(e: Entity, events: RideEvent[]): void {
+    // A küldetést még a `collect` előtt megfogjuk: a kész küldetést a futtató eldobja.
+    const mission = this.missions?.current;
+    const result = this.missions?.collect(e.item!) ?? 'other';
+    events.push({ type: 'item', result: result === 'other' ? 'other' : 'match', have: mission?.have ?? 0 });
+    if (result === 'complete') {
+      this._stars += CONFIG.missionRewardStars;
+      events.push({ type: 'missionDone', stars: CONFIG.missionRewardStars });
+    }
   }
 }

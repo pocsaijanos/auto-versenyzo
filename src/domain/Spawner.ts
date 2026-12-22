@@ -1,6 +1,7 @@
 import { CONFIG } from '../config/gameConfig';
 import type { Rng } from './rng';
 import { SPAWN_Y, type Entity } from './entities';
+import type { Item } from './items';
 
 const TRAFFIC_SKINS = ['car', 'fire', 'bus', 'tractor', 'ambulance', 'garbage', 'police', 'icecream'] as const;
 
@@ -13,13 +14,15 @@ export type SpawnerOptions = {
   trafficChance?: number;
   /** Ez a jármű nem jelenik meg a forgalomban (a játékosé, hogy ne legyen összetéveszthető). */
   excludeSkin?: string;
+  /** Küldetéstárgyak forrása; nélküle nem jön tárgy. */
+  items?: { nextItem(): Item | null };
 };
 
 /**
- * Sorokban hoz létre forgalmat és csillagot.
+ * Sorokban hoz létre forgalmat, csillagot és küldetéstárgyat.
  * Invariánsok: soronként legfeljebb 1 jármű (mindig marad szabad sáv); a képen legfeljebb
- * `maxVehiclesOnScreen` jármű; csillag csak olyan sávba kerül, ahol nincs a játékos előtt
- * forgalom (nincs kényszerválasztás csillag és ütközés között).
+ * `maxVehiclesOnScreen` jármű; csillag és tárgy csak olyan sávba kerül, ahol nincs a játékos előtt
+ * forgalom (nincs kényszerválasztás gyűjtés és ütközés között).
  */
 export class Spawner {
   stopped = false;
@@ -30,6 +33,8 @@ export class Spawner {
   private sinceRow = 0;
   private traveled = 0;
   private starsSpawned = 0;
+  private sinceItem = 0;
+  private readonly items: SpawnerOptions['items'];
   private nextId = 1;
 
   constructor(private readonly rng: Rng, opts: SpawnerOptions = {}) {
@@ -37,12 +42,14 @@ export class Spawner {
     this.starRatePerPx = (opts.starsPerRideTarget ?? 17.5) / (CONFIG.defaultRideS * CONFIG.scrollSpeed);
     this.trafficChance = opts.trafficChance ?? 0.6;
     this.skins = TRAFFIC_SKINS.filter(k => k !== opts.excludeSkin);
+    this.items = opts.items;
   }
 
   update(_dt: number, scrollPx: number, entities: readonly Entity[]): Entity[] {
     if (this.stopped) return [];
     this.traveled += scrollPx;
     this.sinceRow += scrollPx;
+    this.sinceItem += scrollPx;
     if (this.sinceRow < this.rowGap) return [];
     this.sinceRow -= this.rowGap;
     return this.spawnRow(entities);
@@ -51,10 +58,19 @@ export class Spawner {
   private spawnRow(entities: readonly Entity[]): Entity[] {
     const starDue = this.traveled * this.starRatePerPx - this.starsSpawned >= 1;
     if (starDue) {
-      const free = this.lanes().filter(l => !entities.some(e => e.kind === 'traffic' && e.lane === l && e.y < CONFIG.playerY));
+      const free = this.freeLanes(entities);
       if (free.length > 0) {
         this.starsSpawned++;
         return [{ id: this.nextId++, kind: 'star', lane: this.pick(free), y: SPAWN_Y }];
+      }
+    }
+    if (this.items && this.sinceItem >= CONFIG.itemGapPx) {
+      const free = this.freeLanes(entities);
+      // Csak szabad sávnál kérünk tárgyat, hogy a foglalt sor ne „egyen meg” egy sorsolást.
+      const item = free.length > 0 ? this.items.nextItem() : null;
+      if (item) {
+        this.sinceItem = 0;
+        return [{ id: this.nextId++, kind: 'item', lane: this.pick(free), y: SPAWN_Y, item }];
       }
     }
     const traffic = entities.filter(e => e.kind === 'traffic').length;
@@ -62,6 +78,11 @@ export class Spawner {
       return [{ id: this.nextId++, kind: 'traffic', lane: this.pick(this.lanes()), y: SPAWN_Y, skin: this.pick(this.skins) }];
     }
     return [];
+  }
+
+  /** Sávok, amelyekben nincs forgalom a játékos előtt. */
+  private freeLanes(entities: readonly Entity[]): number[] {
+    return this.lanes().filter(l => !entities.some(e => e.kind === 'traffic' && e.lane === l && e.y < CONFIG.playerY));
   }
 
   private lanes(): number[] { return Array.from({ length: CONFIG.laneCount }, (_, i) => i); }

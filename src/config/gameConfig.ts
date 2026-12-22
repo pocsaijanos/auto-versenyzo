@@ -45,6 +45,8 @@ export const CONFIG = {
   /** Két küldetés közötti szünet (s). */
   missionGapS: 8,
   missionRewardStars: 2,
+  /** Két küldetéstárgy között legalább ennyi út telik el (px). */
+  itemGapPx: 780,
   maxDistractorsInRow: 2,
   /** Ekkora eséllyel jön csali a 3. szinttől. */
   distractorChance: 0.4,

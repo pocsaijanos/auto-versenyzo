@@ -109,7 +109,7 @@ export class RideRenderer {
 
     for (const e of s.entities) {
       if (e.kind === 'star') star(c, laneCenterX(e.lane), e.y, 24);
-      else { drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE); drawBlinker(c, e); }
+      else if (e.kind === 'traffic') { drawVehicle(c, e.skin ?? 'car', entityX(e), e.y, VEHICLE_SCALE); drawBlinker(c, e); }
     }
     const boostK = Math.min(1, Math.max(0, (s.player.speedFactor - 1) / (CONFIG.maxSpeedFactor - 1)));
     if (boostK > 0) { // „szélcsík” az autó mögött – a gyorsulás a saját autón is látszik

@@ -1,13 +1,16 @@
 import { CONFIG } from '../config/gameConfig';
 import { laneCenterX } from './PlayerCar';
+import type { Item } from './items';
 
 export type Entity = {
   id: number;
-  kind: 'traffic' | 'star';
+  kind: 'traffic' | 'star' | 'item';
   lane: number;
-  /** Logikai px, a jármű/csillag középpontja; lefelé nő. */
+  /** Logikai px, a jármű/csillag/tárgy középpontja; lefelé nő. */
   y: number;
   skin?: string;
+  /** Küldetéstárgy (`kind: 'item'`). */
+  item?: Item;
   collected?: boolean;
   /** A játékos már nekiment (egy jármű csak egyszer okoz lassulást). */
   hit?: boolean;
@@ -50,7 +53,7 @@ const DESPAWN_Y = CONFIG.logicalHeight + 120;
 
 /**
  * Elmozdítja az entitásokat az út görgetésével (scrollPx = ennyi px-t haladt a játékos).
- * A csillag az úttal együtt mozog, a forgalom a saját sebessége miatt lassabban közeledik.
+ * A csillag és a tárgy az úttal együtt mozog, a forgalom a saját sebessége miatt lassabban közeledik.
  * Visszaadja a képernyőn még bent lévőket.
  */
 export function advanceEntities(entities: Entity[], scrollPx: number): Entity[] {

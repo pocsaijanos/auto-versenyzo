@@ -76,6 +76,13 @@ describe('honk → a kikerülendő autó félreáll', () => {
     expect(s.entities.find(e => e.kind === 'traffic')!.lane).toBe(2);
   });
 
+  it('nem húzódik olyan sávba, ahol fölötte küldetéstárgy van', () => {
+    const item: Entity = { id: id++, kind: 'item', lane: 0, y: ahead(500), item: { shape: 'fish', color: 'blue' } };
+    const s = session(car(1, ahead(200)), item);
+    s.honk();
+    expect(s.entities.find(e => e.kind === 'traffic')!.lane).toBe(2);
+  });
+
   it('a félreállás után a játékos nem ütközik vele', () => {
     const s = session(car(1, ahead(200)));
     s.honk();
