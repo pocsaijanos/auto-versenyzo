@@ -43,7 +43,7 @@ const shots = [
   ['fork-hide', '?event=fork&eventT=3.5&freeze'],
   ['fork-signs', '?event=fork&eventT=8.5&freeze'],
   ['fork-middle', '?event=fork&eventT=11.2&freeze'], // középen maradt: az autó magától balra ment
-  ['fork-left', '?event=fork&eventT=12.3&left&freeze'],
+  ['fork-left', '?event=fork&eventT=12.3&left&freeze'], // seed 1: a bal a jó
   ['fork-right', '?event=fork&eventT=12.3&right&freeze'],
   ['fork-beside', '?event=fork&eventT=13.6&right&freeze'],
   ['fork-end', '?event=fork&eventT=15&left&freeze'],

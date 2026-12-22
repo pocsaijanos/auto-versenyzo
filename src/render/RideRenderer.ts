@@ -134,7 +134,7 @@ export class RideRenderer {
       c.lineCap = 'butt';
     }
 
-    if (s.roadEvent) drawRoadEventTop(c, s.roadEvent, s.player.x);
+    if (s.roadEvent) drawRoadEventTop(c, s.roadEvent);
 
     drawStarBar(c, s.starsCollected / RIDE_STAR_BAR_MAX);
     this.progressTrack(c, s.progress);

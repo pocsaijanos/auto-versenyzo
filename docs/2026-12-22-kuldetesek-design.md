@@ -54,14 +54,15 @@ várakozás, rövid emlékezet, bal-jobb. A játék **gyakoroltat**; külső fej
 - Az esemény csak akkor jelenik meg, ha a forgalom kiürült. Alatta nincs új forgalom, csillag vagy tárgy.
 - Esemény alatt a tempó legfeljebb az alapsebesség; utána a gyűjtött gyorsulás visszatér. Álláskor a menetóra is áll.
 - Egyetlen **akciógomb** jobb alul (100 px), csak akkor látszik, ha van teendő; ikonja a teendőt mutatja.
-  Esemény alatt a helyére koppintás akkor sem vált sávot, ha a gomb épp nem látszik.
+  Gombos esemény alatt a helyére koppintás akkor sem vált sávot, ha a gomb épp nem látszik; elágazásnál nincs gomb,
+  ott a koppintás sávot vált.
 - Ha a menetidő esemény közben jár le, az érkezés megvárja az esemény végét.
 
 **Zebra:** közeledéskor piros lámpa, gomb: fék. Fékezésre lágyabban lassul, és +1 csillag jár. Fék nélkül is megáll a
 vonalnál. A kacsacsalád 4,5 s alatt átmegy (a gomb addig nem látszik, a koppintás hatástalan). Zöldnél a gomb: indulás;
 4 s után magától indul.
 
-**Elágazás:** 2,5 s-ig nagy képen látszik egy tárgy, majd eltűnik. A középső sávban zöld sziget jön, bal és jobb oldalán
+**Elágazás:** 2,5 s-ig nagy képen látszik egy tárgy, majd eltűnik. A középső sávban zöld sziget jön, az út két szélén, a füvön
 egy-egy tábla, az egyiken a látott tárggyal. A megjegyzett oldal +2 csillag; a másik is továbbvisz. Aki középen marad,
 azt az autó magától balra viszi.
 
