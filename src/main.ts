@@ -48,7 +48,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30
  *  küldetés: &level=3 (mentett szint) &seed=5 &item (tárgy az úton) &collect=N (N tárgy begyűjtve) &wait=S (még S mp)
- *  esemény: ?event=crossing&eventT=S (menet az első ilyen eseményig, majd még S mp) &brake (megnyomja a féket) */
+ *  esemény: ?event=crossing&eventT=S (menet az első ilyen eseményig, majd még S mp) &brake (megnyomja a féket) &right (a jobb sávba húzódik) */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
   const event = q.get('event');
@@ -93,7 +93,7 @@ function debugEntry(): boolean {
   }
   if (event) {
     const r = app.scenes.current as RideScene;
-    const tick = () => { r.update(1 / 30); if (q.has('brake') && r.session.action === 'brake') r.session.pressAction(); };
+    const tick = () => { if (q.has('right')) r.session.steer(1); r.update(1 / 30); if (q.has('brake') && r.session.action === 'brake') r.session.pressAction(); };
     for (let i = 0; i < 400 * 30 && r.session.roadEvent?.kind !== event; i++) r.update(1 / 30);
     for (let i = 0; i < Math.round(Number(q.get('eventT') ?? 0) * 30); i++) tick();
   }

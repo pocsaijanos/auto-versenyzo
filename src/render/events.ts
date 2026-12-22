@@ -41,18 +41,32 @@ function drawTrafficLight(c: CanvasRenderingContext2D, x: number, y: number, gre
   });
 }
 
-/** A kacsamama indulási és érkezési x-e: a család mindkétszer a füvön fér el. */
-const DUCK_FROM = 88, DUCK_TO = 482;
+/** A kacsamama indulási és érkezési x-e: a család mindkétszer teljesen az úton és a padkán kívül, a képernyőn belül van
+ *  (különben az induló autó „rámenne” az utolsó kiskacsára). */
+const DUCK_FROM = 78, DUCK_TO = 504;
 /** Mama és három kiskacsa: lemaradás a mamától, függőleges eltolás, méret. */
 const FAMILY = [
   { back: 0, dy: -5, size: 1.15 },
-  { back: 34, dy: 14, size: 0.7 },
-  { back: 53, dy: -12, size: 0.7 },
-  { back: 72, dy: 14, size: 0.7 },
+  { back: 30, dy: 14, size: 0.7 },
+  { back: 44, dy: -15, size: 0.7 },
+  { back: 58, dy: 12, size: 0.7 },
 ] as const;
 
+/** A legtávolabbi pontok a test közepétől (1-es méretben, billegéssel és körvonallal együtt). */
+const REACH_BACK = 26.5, REACH_FRONT = 30;
+
+const motherX = (progress: number) => DUCK_FROM + (DUCK_TO - DUCK_FROM) * progress;
+
+/** Minden kacsa bal és jobb széle (farok, ill. csőr) az adott haladásnál. */
+export function duckBoxes(progress: number): { left: number; right: number }[] {
+  return FAMILY.map(d => {
+    const x = motherX(progress) - d.back;
+    return { left: x - REACH_BACK * d.size, right: x + REACH_FRONT * d.size };
+  });
+}
+
 function drawDucks(c: CanvasRenderingContext2D, y: number, progress: number): void {
-  const x = DUCK_FROM + (DUCK_TO - DUCK_FROM) * progress;
+  const x = motherX(progress);
   // Hátulról előre, hogy a mama legyen legfelül.
   [...FAMILY.entries()].reverse().forEach(([i, d]) => {
     // A totyogás a haladásból jön: álló kacsa (és szünet) nem mozog.
