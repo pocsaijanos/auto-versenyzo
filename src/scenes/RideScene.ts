@@ -3,7 +3,8 @@ import { RideSession, type RideEvent } from '../domain/RideSession';
 import { CONFIG } from '../config/gameConfig';
 import { CrossingEvent } from '../domain/events/CrossingEvent';
 import { ForkEvent } from '../domain/events/ForkEvent';
-import { eventPlan } from '../domain/events/RoadEvent';
+import { JobEvent } from '../domain/events/JobEvent';
+import { eventPlan, hasJob } from '../domain/events/RoadEvent';
 import { RoadEventDirector } from '../domain/events/RoadEventDirector';
 import { MissionRunner } from '../domain/missions';
 import { createRng } from '../domain/rng';
@@ -12,10 +13,13 @@ import { destinationFor } from '../domain/destinations';
 import { P } from '../render/palette';
 import { RideRenderer } from '../render/RideRenderer';
 import { surgeOffset } from '../render/speedFx';
-import { drawButton, hit, makeButton } from '../render/ui';
+import { drawButton, hit, makeButton, type Icon } from '../render/ui';
 import { H, W } from './common';
 import type { AppContext } from './AppContext';
 import type { CountSound, SoundName } from '../services/AudioService';
+
+/** Az akciógomb színe teendőnként; a piros csak a féké. */
+const ACTION_FILL: Partial<Record<Icon, string>> = { brake: P.red, go: P.green, water: P.blue, door: P.starEdge, bin: P.tree };
 
 const SHAKE_S = 0.3, SHAKE_PX = 3;
 /** Két dudálás között legalább ennyi idő telik el (sok koppintás se legyen zajos). */
@@ -36,7 +40,7 @@ export function soundsFor(e: RideEvent): SoundName[] {
     case 'missionDone': return ['missionDone'];
     case 'arrived': return []; // az érkezés jelenete szólaltatja meg a saját hangját
     case 'reward': return ['chime'];
-    case 'cue': return e.cue === 'go' ? ['boost'] : ['tap'];
+    case 'cue': return e.cue === 'go' ? ['boost'] : e.cue === 'step' ? ['step'] : ['tap'];
   }
 }
 
@@ -61,14 +65,18 @@ export class RideScene implements Scene {
   constructor(private readonly app: AppContext) {
     const s = app.settings.load(), p = app.progress.load();
     const seed = app.seed();
-    // Feladat még nincs, az ő időpontja kimarad (a szűrő a Task 11-ben megszűnik).
-    const plan = eventPlan(s.rideSeconds, p.ridesCompleted, p.selected).filter(e => e.kind !== 'job');
+    const vehicle = p.selected;
+    const plan = eventPlan(s.rideSeconds, p.ridesCompleted, vehicle);
     const forkRng = createRng((seed ^ 0x2545f491) >>> 0);
     this.session = new RideSession({
-      durationS: s.rideSeconds, seed, vehicle: p.selected, destination: destinationFor(p.ridesCompleted),
+      durationS: s.rideSeconds, seed, vehicle, destination: destinationFor(p.ridesCompleted),
       // Saját véletlenforrás, hogy a küldetés sorsolása ne tolja el a forgalomét.
       missions: new MissionRunner(createRng((seed ^ 0x5bd1e995) >>> 0), p.mission),
-      events: new RoadEventDirector(plan, kind => kind === 'fork' ? new ForkEvent(forkRng) : new CrossingEvent()),
+      events: new RoadEventDirector(plan, kind => {
+        if (kind === 'fork') return new ForkEvent(forkRng);
+        // Feladat csak feladatos járműnek kerül a menetrendbe.
+        return kind === 'job' && hasJob(vehicle) ? new JobEvent(vehicle) : new CrossingEvent();
+      }),
     });
     this.hud = new MissionHud(this.session.missions!.current);
   }
@@ -103,7 +111,7 @@ export class RideScene implements Scene {
   private fadeAction(dt: number): void {
     const a = this.session.action;
     // Eltűnés közben a régi ikon marad.
-    if (a === 'brake' || a === 'go') this.actionButton.icon = a;
+    if (a) this.actionButton.icon = a;
     this.actionK = Math.max(0, Math.min(1, this.actionK + (a ? dt : -dt) / CONFIG.actionFadeS));
   }
 
@@ -114,7 +122,7 @@ export class RideScene implements Scene {
     c.save();
     c.globalAlpha = k;
     c.translate(cx, cy); c.scale(scale, scale); c.translate(-cx, -cy);
-    drawButton(c, b, b.icon === 'go' ? P.green : P.red);
+    drawButton(c, b, ACTION_FILL[b.icon]);
     c.restore();
   }
 

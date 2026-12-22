@@ -15,7 +15,7 @@ describe('soundsFor (ride event → sounds)', () => {
   it('a bump is a soft bump', () => { expect(soundsFor({ type: 'bump' })).toEqual(['bump']); });
   it('a road event reward chimes', () => { expect(soundsFor({ type: 'reward', stars: 1 })).toEqual(['chime']); });
   it('road event cues: step taps, go boosts, other taps', () => {
-    expect(soundsFor({ type: 'cue', cue: 'step' })).toEqual(['tap']);
+    expect(soundsFor({ type: 'cue', cue: 'step' })).toEqual(['step']);
     expect(soundsFor({ type: 'cue', cue: 'go' })).toEqual(['boost']);
     expect(soundsFor({ type: 'cue', cue: 'other' })).toEqual(['tap']);
   });

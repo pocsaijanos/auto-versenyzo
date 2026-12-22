@@ -1,4 +1,4 @@
-export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost' | 'horn' | 'gift' | CountSound | 'missionDone';
+export type SoundName = 'chime' | 'bump' | 'arrive' | 'unlock' | 'tap' | 'boost' | 'horn' | 'gift' | 'step' | CountSound | 'missionDone';
 export type CountSound = `count${1 | 2 | 3 | 4 | 5}`;
 
 /** f2: ha megadott, a hang f-ről f2-re csúszik (pl. gyorsulás „suhanása”). */
@@ -15,6 +15,8 @@ const SOUNDS: Record<SoundName, Note[]> = {
   chime: [{ f: 1046.5, at: 0, dur: 0.35, peak: 0.25, type: 'sine' }, { f: 1318.5, at: 0.08, dur: 0.4, peak: 0.2, type: 'sine' }],
   bump: [{ f: 160, at: 0, dur: 0.25, peak: 0.3, type: 'triangle' }],
   tap: [{ f: 660, at: 0, dur: 0.12, peak: 0.15, type: 'sine' }],
+  // Egy elvégzett lépés: a koppanásnál teltebb, felfelé lépő „plim-plim”.
+  step: [{ f: 587.33, at: 0, dur: 0.22, peak: 0.18, type: 'sine' }, { f: 880, at: 0.09, dur: 0.3, peak: 0.16, type: 'sine' }],
   // Barátságos „tü-tü” dudálás: két rövid, puha háromszöghang.
   horn: [{ f: 415.3, at: 0, dur: 0.16, peak: 0.22, type: 'triangle' }, { f: 415.3, at: 0.2, dur: 0.2, peak: 0.22, type: 'triangle' }],
   // Ajándék kinyitása: emelkedő csillogás + csengő.

@@ -5,6 +5,7 @@ import { ProgressStore } from '../../src/services/ProgressStore';
 import { SettingsStore } from '../../src/services/SettingsStore';
 import { AudioService } from '../../src/services/AudioService';
 import type { CrossingEvent } from '../../src/domain/events/CrossingEvent';
+import type { JobEvent } from '../../src/domain/events/JobEvent';
 import type { VehicleId } from '../../src/domain/vehicles';
 import { CONFIG } from '../../src/config/gameConfig';
 import { MemStorage } from '../helpers/MemStorage';
@@ -19,7 +20,7 @@ function harness(ridesCompleted = 0, selected: VehicleId = 'car') {
     makeInput: () => ({ start() {}, stop() {}, clear() {}, poll: () => 0 }),
     seed: () => 7,
   });
-  app.progress.save({ ...app.progress.load(), totalStars: 100, ridesCompleted, selected });
+  app.progress.save({ ...app.progress.load(), totalStars: 300, ridesCompleted, selected });
   const ride = new RideScene(app);
   const run = (s: number) => { for (let i = 0; i < Math.round(s * 30); i++) ride.update(1 / 30); };
   const until = (ok: () => boolean) => {
@@ -43,7 +44,7 @@ function harness(ridesCompleted = 0, selected: VehicleId = 'car') {
 describe('soundsFor (útközbeni esemény)', () => {
   it('maps cues and rewards to sounds', () => {
     expect(soundsFor({ type: 'cue', cue: 'go' })).toEqual(['boost']);
-    expect(soundsFor({ type: 'cue', cue: 'step' })).toEqual(['tap']);
+    expect(soundsFor({ type: 'cue', cue: 'step' })).toEqual(['step']);
     expect(soundsFor({ type: 'cue', cue: 'other' })).toEqual(['tap']);
     expect(soundsFor({ type: 'reward', stars: 1 })).toEqual(['chime']);
   });
@@ -134,9 +135,14 @@ describe('a menet eseményei', () => {
     expect(h.ride.session.elapsedS).toBeLessThan(CONFIG.eventSlots[1] * 180);
   });
 
-  // Járműfeladat még nincs: az ő időpontja kimarad, a zebra a saját idejében jön.
-  it('a feladat időpontja kimarad', () => {
-    const h = harness(0, 'fire');
+  it.each(['fire', 'bus', 'garbage'] as const)('%s: a feladat az első, utána zebra, a saját idejében', vehicle => {
+    const h = harness(0, vehicle);
+    h.until(() => h.ride.session.roadEvent !== null);
+    expect(h.ride.session.roadEvent!.kind).toBe('job');
+    expect((h.ride.session.roadEvent as JobEvent).vehicle).toBe(vehicle);
+    expect(h.ride.session.elapsedS).toBeGreaterThanOrEqual(CONFIG.eventSlots[0] * 180);
+    expect(h.ride.session.elapsedS).toBeLessThan(CONFIG.eventSlots[1] * 180);
+    h.until(() => h.ride.session.roadEvent === null);
     h.until(() => h.ride.session.roadEvent !== null);
     expect(h.ride.session.roadEvent!.kind).toBe('crossing');
     expect(h.ride.session.elapsedS).toBeGreaterThanOrEqual(CONFIG.eventSlots[1] * 180);
@@ -147,5 +153,27 @@ describe('a menet eseményei', () => {
     h.until(() => h.ride.session.roadEvent !== null);
     h.tap(); h.run(0.5);
     expect(h.ride.session.player.lane).toBe(2);
+  });
+});
+
+describe('járműfeladat a jelenetben', () => {
+  it.each([['fire', 'water'], ['bus', 'door'], ['garbage', 'bin']] as const)('%s: a %s gomb a lépések között sem tűnik el', (vehicle, icon) => {
+    const h = harness(0, vehicle);
+    h.until(() => h.ride.session.action === icon);
+    h.run(0.3);
+    const job = h.ride.session.roadEvent as JobEvent, lane = h.ride.session.player.lane, stars = h.ride.session.starsCollected;
+    for (let i = 0; i < 10; i++) h.tap(); // sokujjas koppintás
+    expect([job.steps, h.ride.actionButton.icon, h.ride.session.action]).toEqual([1, icon, icon]);
+    for (let n = 2; n <= 3; n++) { h.run(0.6); h.tap(); expect(job.steps).toBe(n); }
+    h.tap(); h.run(0.3); h.tap();
+    expect(h.ride.session.starsCollected).toBe(stars + CONFIG.jobRewardStars);
+    expect(h.ride.session.player.lane).toBe(lane);
+  });
+
+  it('szünetben a magától lépés ideje is áll', () => {
+    const h = harness(0, 'bus');
+    h.until(() => h.ride.session.action === 'door');
+    h.ride.onPause(); h.run(10);
+    expect((h.ride.session.roadEvent as JobEvent).steps).toBe(0);
   });
 });

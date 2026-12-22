@@ -2,7 +2,7 @@ import { CONFIG } from '../config/gameConfig';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
 
-export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'album' | 'brake' | 'go' | 'none';
+export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'album' | 'brake' | 'go' | 'water' | 'door' | 'bin' | 'none';
 export type Button = { x: number; y: number; w: number; h: number; icon: Icon; label?: string };
 
 /** Középpont köré épített gomb; sosem kisebb, mint a minimális érintési cél. */
@@ -65,6 +65,26 @@ export function drawIcon(c: CanvasRenderingContext2D, icon: Icon, cx: number, cy
     case 'go': // vastag nyíl felfelé
       c.beginPath(); c.moveTo(0, -s * 0.42); c.lineTo(s * 0.36, -s * 0.04); c.lineTo(s * 0.14, -s * 0.04); c.lineTo(s * 0.14, s * 0.38);
       c.lineTo(-s * 0.14, s * 0.38); c.lineTo(-s * 0.14, -s * 0.04); c.lineTo(-s * 0.36, -s * 0.04); c.closePath(); c.fill(); c.stroke();
+      break;
+    case 'water': // nagy vízcsepp fényfolttal
+      c.beginPath(); c.moveTo(0, -s * 0.46);
+      c.bezierCurveTo(s * 0.14, -s * 0.22, s * 0.32, -s * 0.04, s * 0.32, s * 0.13);
+      c.arc(0, s * 0.13, s * 0.32, 0, Math.PI);
+      c.bezierCurveTo(-s * 0.32, -s * 0.04, -s * 0.14, -s * 0.22, 0, -s * 0.46); c.fill();
+      c.strokeStyle = 'rgba(60,90,130,.35)'; c.lineWidth = s * 0.08;
+      c.beginPath(); c.arc(0, s * 0.13, s * 0.19, Math.PI * 0.55, Math.PI * 0.95); c.stroke(); break;
+    case 'door': // ajtókeret sötét nyílással, befelé mutató vastag nyíl
+      c.fillStyle = 'rgba(60,60,60,.3)'; c.fillRect(s * 0.02, -s * 0.38, s * 0.38, s * 0.76);
+      c.lineWidth = s * 0.1; c.strokeRect(s * 0.02, -s * 0.38, s * 0.38, s * 0.76);
+      c.lineWidth = s * 0.13; c.beginPath(); c.moveTo(-s * 0.46, 0); c.lineTo(s * 0.12, 0);
+      c.moveTo(-s * 0.1, -s * 0.22); c.lineTo(s * 0.14, 0); c.lineTo(-s * 0.1, s * 0.22); c.stroke(); break;
+    case 'bin': // kuka: fogantyús fedél, lefelé szűkülő test, bordák
+      rr(c, -s * 0.38, -s * 0.3, s * 0.76, s * 0.13, s * 0.06); c.fill();
+      c.lineWidth = s * 0.08; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.33); c.lineTo(-s * 0.12, -s * 0.42);
+      c.lineTo(s * 0.12, -s * 0.42); c.lineTo(s * 0.12, -s * 0.33); c.stroke();
+      c.beginPath(); c.moveTo(-s * 0.31, -s * 0.11); c.lineTo(s * 0.31, -s * 0.11); c.lineTo(s * 0.24, s * 0.42); c.lineTo(-s * 0.24, s * 0.42); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(60,60,60,.3)'; c.lineWidth = s * 0.07;
+      for (const x of [-0.13, 0, 0.13]) { c.beginPath(); c.moveTo(s * x, -s * 0.01); c.lineTo(s * x, s * 0.31); c.stroke(); }
       break;
     case 'none': break;
   }

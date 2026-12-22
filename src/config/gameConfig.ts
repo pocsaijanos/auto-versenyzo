@@ -93,6 +93,16 @@ export const CONFIG = {
   forkClearY: 845,
   /** Itt dől el az oldal a pillanatnyi sávból. */
   forkDecideY: 800,
+  /** Járműfeladat: a helyszín ezen az y-on állítja meg az autót. */
+  jobStopY: 760,
+  jobSteps: 3,
+  /** Két lépés között legalább ennyi idő telik el (s); a lépés animációja is eddig tart. */
+  jobPressGapS: 0.5,
+  /** Ennyi lépés nélküli idő után egy lépés magától megtörténik (s). */
+  jobAutoStepS: 4,
+  jobRewardStars: 2,
+  /** Az utolsó lépés animációja után ennyi ideig még látszik a kész helyszín (s). */
+  jobEnjoyS: 0.8,
   /** Az akciógomb ennyi idő alatt jelenik meg, ill. tűnik el (s). */
   actionFadeS: 0.25,
   /** Ennyin belül a második koppintás nem lép még egyet (ügyetlen dupla koppintás). */

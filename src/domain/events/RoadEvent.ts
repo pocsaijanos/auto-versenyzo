@@ -33,6 +33,11 @@ export function stopLimit(distPx: number, rampPx: number): number {
   return Math.min(1, Math.max(0.1, distPx / rampPx));
 }
 
+/** Lágy elindulás a megállás után: 0.2-ről 1 s alatt 1-re. */
+export function softStart(sinceS: number): number {
+  return Math.min(1, 0.2 + 0.8 * sinceS);
+}
+
 export type JobVehicle = 'fire' | 'bus' | 'garbage';
 
 export function hasJob(v: VehicleId): v is JobVehicle {

@@ -9,6 +9,7 @@ import { AudioService } from './services/AudioService';
 import { WakeLockService } from './services/WakeLockService';
 import { safeStorage } from './services/safeStorage';
 import { DESTINATIONS } from './domain/destinations';
+import type { JobEvent } from './domain/events/JobEvent';
 import type { RideScene } from './scenes/RideScene';
 import type { MissionLevel } from './domain/missions';
 import { ALBUM_LAYOUT } from './scenes/AlbumScene';
@@ -48,13 +49,14 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30
  *  küldetés: &level=3 (mentett szint) &seed=5 &item (tárgy az úton) &collect=N (N tárgy begyűjtve) &wait=S (még S mp)
- *  esemény: ?event=crossing&eventT=S (menet az első ilyen eseményig, majd még S mp) &brake (megnyomja a féket) &right / &left (a jobb, ill. bal sávba húzódik) */
+ *  esemény: ?event=crossing&eventT=S (menet az első ilyen eseményig, majd még S mp) &brake (megnyomja a féket) &steps=N (N feladatlépés, amint lehet; ?event=job&car=fire|bus|garbage) &right / &left (a jobb, ill. bal sávba húzódik) */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
   const event = q.get('event');
   const scene = event ? 'ride' : q.get('scene');
   if (!scene) return false;
-  const stars = Number(q.get('stars') ?? 0), dest = q.get('dest'), t = Number(q.get('t') ?? 0);
+  const stars = Number(q.get('stars') ?? (event === 'job' ? 300 : 0)), // a feladatos járművek legyenek feloldva
+     dest = q.get('dest'), t = Number(q.get('t') ?? 0);
   const p = app.progress.load();
   // ?rides=N: N menet van megtéve (a cél és a matrica ebből jön); nélküle a ?dest dönt
   const rides = q.has('rides') ? Math.max(0, Math.floor(Number(q.get('rides')))) : null;
@@ -93,7 +95,9 @@ function debugEntry(): boolean {
   }
   if (event) {
     const r = app.scenes.current as RideScene;
-    const tick = () => { if (q.has('right')) r.session.steer(1); else if (q.has('left')) r.session.steer(-1); r.update(1 / 30); if (q.has('brake') && r.session.action === 'brake') r.session.pressAction(); };
+    const tick = () => { if (q.has('right')) r.session.steer(1); else if (q.has('left')) r.session.steer(-1); r.update(1 / 30); if (q.has('brake') && r.session.action === 'brake') r.session.pressAction();
+      const job = r.session.roadEvent;
+      if (job?.kind === 'job' && (job as JobEvent).steps < Number(q.get('steps') ?? 0)) r.session.pressAction(); };
     for (let i = 0; i < 400 * 30 && r.session.roadEvent?.kind !== event; i++) r.update(1 / 30);
     for (let i = 0; i < Math.round(Number(q.get('eventT') ?? 0) * 30); i++) tick();
   }

@@ -1,6 +1,8 @@
 import { CONFIG } from '../config/gameConfig';
 import type { CrossingEvent } from '../domain/events/CrossingEvent';
 import type { ForkEvent } from '../domain/events/ForkEvent';
+import type { JobEvent } from '../domain/events/JobEvent';
+import { drawJobAction, drawJobScene } from './jobs';
 import type { Item } from '../domain/items';
 import { laneCenterX } from '../domain/PlayerCar';
 import { drawItem } from './items';
@@ -16,11 +18,12 @@ export function drawRoadEvent(c: CanvasRenderingContext2D, e: RoadEvent): void {
   else if (e.kind === 'fork') {
     drawIsland(c, (e as ForkEvent).y);
     drawSigns(c, e as ForkEvent); // az út szélén állnak, autóval sosem fedik egymást
-  }
+  } else drawJobScene(c, e as JobEvent);
 }
 
-/** Ami a játékos autója fölé kerül: az elágazás megjegyzendő képe. */
+/** Ami a játékos autója fölé kerül: az elágazás képe, ill. a feladat lépésének mozgása. */
 export function drawRoadEventTop(c: CanvasRenderingContext2D, e: RoadEvent): void {
+  if (e.kind === 'job') drawJobAction(c, e as JobEvent);
   if (e.kind !== 'fork') return;
   const fork = e as ForkEvent;
   if (fork.cardAlpha > 0) drawCard(c, fork.target, fork.cardAlpha);

@@ -47,6 +47,9 @@ const shots = [
   ['fork-right', '?event=fork&eventT=12.3&right&freeze'],
   ['fork-beside', '?event=fork&eventT=13.6&right&freeze'],
   ['fork-end', '?event=fork&eventT=15&left&freeze'],
+  // járműfeladatok: közeledés, állás az első lépés előtt, a 2. lépés közepe, kész
+  ...['fire', 'bus', 'garbage'].flatMap(car => [['approach', 'eventT=7.5'], ['ready', 'eventT=11.3'], ['step2', 'eventT=11.15&steps=2'], ['done', 'eventT=12.4&steps=3']]
+    .map(([name, q]) => [`job-${car}-${name}`, `?event=job&car=${car}&${q}&freeze`])),
   ['arrival-unlock', '?scene=arrival&stars=2&got=6&t=4&dest=beach'],
   ['arrival-gift-closed', '?scene=arrival&stars=10&got=3&t=2.6&dest=farm'],
   ...Array.from({ length: 15 }, (_, n) => [`arrival-sticker-${String(n).padStart(2, '0')}`, `?scene=arrival&stars=10&got=3&t=6&rides=${n}`]),

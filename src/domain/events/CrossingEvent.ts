@@ -1,5 +1,5 @@
 import { CONFIG } from '../../config/gameConfig';
-import { EVENT_SPAWN_Y, stopLimit, type EventAction, type RoadEvent, type RoadEventOutcome } from './RoadEvent';
+import { EVENT_SPAWN_Y, softStart, stopLimit, type EventAction, type RoadEvent, type RoadEventOutcome } from './RoadEvent';
 
 export type CrossingPhase = 'approach' | 'waiting' | 'ready' | 'leaving';
 
@@ -34,7 +34,7 @@ export class CrossingEvent implements RoadEvent {
   get speedLimit(): number {
     switch (this._phase) {
       case 'approach': return stopLimit(this.distToStop, this._braked ? CONFIG.brakeRampPx : CONFIG.rampPx);
-      case 'leaving': return Math.min(1, 0.2 + 0.8 * this.t);
+      case 'leaving': return softStart(this.t);
       default: return 0;
     }
   }
