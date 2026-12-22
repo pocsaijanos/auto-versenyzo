@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createApp, type AppContext } from '../../src/scenes/AppContext';
 import { RideScene, soundsFor } from '../../src/scenes/RideScene';
-import { MissionHud, INTRO_S, DONE_HOLD_S, FADE_S } from '../../src/render/missionPanel';
+import { ghostAmount, MissionHud, INTRO_S, DONE_HOLD_S, FADE_S } from '../../src/render/missionPanel';
 import { CollectMission } from '../../src/domain/missions';
 import { ProgressStore } from '../../src/services/ProgressStore';
 import { SettingsStore } from '../../src/services/SettingsStore';
@@ -62,6 +62,16 @@ describe('küldetés a menetben', () => {
     expect(h.app.progress.load().totalStars).toBe(10);
     expect(ride.session.starsCollected).toBe(CONFIG.missionRewardStars);
   });
+});
+
+describe('ghostAmount (mennyire halvány a még hiányzó hely)', () => {
+  it('is full colour during the intro, eases to ghost while the card shrinks', () => {
+    expect(ghostAmount(0)).toBe(0);
+    expect(ghostAmount(INTRO_S)).toBe(0);
+    expect(ghostAmount(INTRO_S + CONFIG.missionShrinkS / 2)).toBeCloseTo(0.5);
+    expect(ghostAmount(INTRO_S + CONFIG.missionShrinkS)).toBe(1);
+  });
+  it('a later mission (no intro) is a ghost at once', () => { expect(ghostAmount(Infinity)).toBe(1); });
 });
 
 describe('MissionHud (panel időzítése)', () => {

@@ -34,23 +34,24 @@ const OUTLINE: Record<ItemShape, (c: CanvasRenderingContext2D) => void> = {
   },
 };
 
-/** `s`: a befoglaló méret px-ben. `empty`: ugyanaz a kép halványan – még hiányzik. */
-export function drawItem(c: CanvasRenderingContext2D, item: Item, cx: number, cy: number, s = 52, empty = false): void {
+/** `s`: a befoglaló méret px-ben. `ghost` 0..1: 1-nél ugyanaz a kép halványan, felismerhető színnel – még hiányzik. */
+export function drawItem(c: CanvasRenderingContext2D, item: Item, cx: number, cy: number, s = 52, ghost = 0): void {
   const { fill, edge } = ITEM_PAINT[item.color];
   c.save();
   c.translate(cx, cy); c.scale(s / 100, s / 100);
   c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
   const base = c.globalAlpha;
   const path = () => { c.beginPath(); OUTLINE[item.shape](c); c.closePath(); };
-  path(); c.fillStyle = fill; c.globalAlpha = base * (empty ? 0.18 : 1); c.fill();
-  c.globalAlpha = base * (empty ? 0.5 : 1); c.strokeStyle = edge; c.stroke();
+  path(); c.fillStyle = fill; c.globalAlpha = base * (1 - 0.6 * ghost); c.fill();
+  c.globalAlpha = base * (1 - 0.4 * ghost); c.strokeStyle = edge; c.stroke();
   if (item.shape === 'apple') { // szár és levél
     c.beginPath(); c.moveTo(0, -20); c.quadraticCurveTo(0, -38, 8, -46); c.stroke();
     c.beginPath(); c.moveTo(4, -36); c.quadraticCurveTo(20, -54, 34, -42); c.quadraticCurveTo(20, -28, 4, -36); c.stroke();
   } else if (item.shape === 'balloon') { // zsinór
     c.beginPath(); c.moveTo(0, 32); c.bezierCurveTo(-12, 38, 12, 44, 0, 50); c.lineWidth = 4; c.stroke();
   }
-  if (!empty) {
+  if (ghost < 1) { // a csillanás és a szem csak a teli képen; összehúzódáskor elhalványul
+    c.globalAlpha = base * (1 - ghost);
     if (item.shape === 'flower') circle(c, 0, 0, 13, P.panel);
     else if (item.shape === 'fish') { circle(c, -28, -7, 7, P.panel); circle(c, -29, -7, 4, P.ink); }
     else circle(c, item.shape === 'apple' ? -22 : -13, item.shape === 'apple' ? -4 : -30, 8, 'rgba(255,255,255,.5)');

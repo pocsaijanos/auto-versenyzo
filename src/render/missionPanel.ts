@@ -47,11 +47,17 @@ export class MissionHud {
   }
 }
 
+/** 0: teli szín, 1: halvány „még hiányzik”. A bemutató alatt teli, az összehúzódással együtt halványul. */
+export function ghostAmount(introT: number): number {
+  const k = Math.min(1, Math.max(0, (introT - INTRO_S) / CONFIG.missionShrinkS));
+  return k * k * (3 - 2 * k);
+}
+
 /** `introT` < INTRO_S: nagy kártya az út felett, utána lágyan a felső panelbe húzódik. */
 export function drawMissionPanel(c: CanvasRenderingContext2D, m: CollectMission, introT: number, alpha = 1, popT = Infinity): void {
   const w = m.need * SLOT + PAD * 2;
-  const k = Math.min(1, Math.max(0, (introT - INTRO_S) / CONFIG.missionShrinkS));
-  const big = 1 - k * k * (3 - 2 * k); // 1: nagy bemutató, 0: panel
+  const ghost = ghostAmount(introT);
+  const big = 1 - ghost; // 1: nagy bemutató, 0: panel
   const scale = 1 + (Math.min(2, 400 / w) - 1) * big;
   const panelY = TOP + SLOT / 2;
   c.save();
@@ -61,7 +67,7 @@ export function drawMissionPanel(c: CanvasRenderingContext2D, m: CollectMission,
   c.fillStyle = 'rgba(255,250,242,.94)'; rr(c, -w / 2, -SLOT / 2, w, SLOT, SLOT / 2); c.fill();
   for (let i = 0; i < m.need; i++) {
     const pop = i === m.have - 1 && popT < CONFIG.missionPopS ? 0.2 * Math.sin((Math.PI * popT) / CONFIG.missionPopS) : 0;
-    drawItem(c, m.target, -w / 2 + PAD + SLOT * (i + 0.5), 0, ITEM * (1 + pop), i >= m.have);
+    drawItem(c, m.target, -w / 2 + PAD + SLOT * (i + 0.5), 0, ITEM * (1 + pop), i < m.have ? 0 : ghost);
   }
   c.restore();
 }
