@@ -16,6 +16,7 @@ export const GARAGE_LAYOUT = {
     x: left + (i % 2) * (CARD_W + GAP), y: TOP + Math.floor(i / 2) * (CARD_H + 16), w: CARD_W, h: CARD_H, icon: 'none',
   })),
   play: makeButton('play', W / 2, H - 92, 104, 230),
+  album: makeButton('album', 60, H - 92, 88),
   gear: makeButton('gear', W - 46, H - 46, 80),
 };
 
@@ -44,6 +45,7 @@ export class GarageScene implements Scene {
       drawVehicle(c, id, b.x + b.w / 2, b.y + b.h / 2, long ? 1.45 : 1.75, !open);
     });
     drawButton(c, GARAGE_LAYOUT.play, P.green);
+    drawButton(c, GARAGE_LAYOUT.album, P.blue);
     const g = GARAGE_LAYOUT.gear, cx = g.x + g.w / 2, cy = g.y + g.h / 2;
     drawIcon(c, 'gear', cx, cy, 34, P.muted);
     if (this.gearDownAt != null) {
@@ -55,6 +57,7 @@ export class GarageScene implements Scene {
   onPointer(x: number, y: number, type: 'down' | 'up'): void {
     if (type === 'up') { this.gearDownAt = null; return; }
     if (hit(GARAGE_LAYOUT.gear, x, y)) { this.gearDownAt = this.app.now(); return; }
+    if (hit(GARAGE_LAYOUT.album, x, y)) { this.app.audio.play('tap'); this.app.nav.album(); return; }
     if (hit(GARAGE_LAYOUT.play, x, y)) { this.app.audio.play('tap'); this.app.nav.ride(); return; }
     const i = GARAGE_LAYOUT.cards.findIndex(b => hit(b, x, y));
     if (i < 0) return;

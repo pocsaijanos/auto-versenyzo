@@ -9,6 +9,7 @@ import { RideScene } from './RideScene';
 import { ArrivalScene, type RideResult } from './ArrivalScene';
 import { RestScene } from './RestScene';
 import { SettingsScene } from './SettingsScene';
+import { AlbumScene } from './AlbumScene';
 
 export type AppDeps = {
   now: () => number;
@@ -22,7 +23,7 @@ export type AppDeps = {
 };
 
 export type Nav = {
-  start(): void; garage(): void; ride(): void; arrival(r: RideResult): void; rest(): void; settings(): void;
+  start(): void; garage(): void; ride(): void; arrival(r: RideResult): void; rest(): void; settings(): void; album(): void;
 };
 
 export type AppContext = AppDeps & {
@@ -52,6 +53,7 @@ export function createApp(deps: AppDeps): AppContext {
     arrival: r => app.scenes.go(new ArrivalScene(app, r)),
     rest: () => app.scenes.go(new RestScene(app)),
     settings: () => app.scenes.go(new SettingsScene(app)),
+    album: () => app.scenes.go(new AlbumScene(app)),
   };
   app.applySettings();
   return app;

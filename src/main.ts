@@ -10,6 +10,7 @@ import { WakeLockService } from './services/WakeLockService';
 import { safeStorage } from './services/safeStorage';
 import { DESTINATIONS } from './domain/destinations';
 import type { RideScene } from './scenes/RideScene';
+import { ALBUM_LAYOUT } from './scenes/AlbumScene';
 import { routePointer } from './input/pointerRouting';
 
 // iOS: a „playback” hangmunkamenet a némító kapcsoló / némított mód mellett is szól (Safari 16.4+).
@@ -44,7 +45,7 @@ canvas.addEventListener('pointerup', pointer('up'));
 canvas.addEventListener('pointercancel', pointer('up'));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings&dest=beach&rides=7&t=20&stars=30 */
+/** Fejlesztői/snapshot belépési pont: ?scene=garage|ride|arrival|rest|settings|album&dest=beach&rides=7&t=20&stars=30 */
 function debugEntry(): boolean {
   const q = new URLSearchParams(location.search);
   const scene = q.get('scene');
@@ -67,9 +68,14 @@ function debugEntry(): boolean {
     case 'arrival': app.nav.arrival({ stars: Number(q.get('got') ?? 6), destination: DESTINATIONS[destIdx] }); break;
     case 'rest': app.nav.rest(); break;
     case 'settings': app.nav.settings(); break;
+    case 'album': app.nav.album(); break;
     default: app.nav.start();
   }
   for (let i = 0; i < t * 30; i++) app.scenes.current?.update(1 / 30);
+  if (scene === 'album' && q.has('zoom')) { // ?zoom=N: az N. cella nagyítva
+    const b = ALBUM_LAYOUT.cells[Number(q.get('zoom'))]!;
+    app.scenes.current?.onPointer?.(b.x + b.w / 2, b.y + b.h / 2, 'down');
+  }
   if (q.has('honk') && scene === 'ride') { // ?honk: az első elérhető autó félrehúzódásának közepe
     const r = app.scenes.current as RideScene;
     for (let i = 0; i < 600 && !r.session.honk(); i++) r.update(1 / 30);

@@ -2,7 +2,7 @@ import { CONFIG } from '../config/gameConfig';
 import { P } from './palette';
 import { circle, rr, star } from './shapes';
 
-export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'none';
+export type Icon = 'play' | 'garage' | 'again' | 'gear' | 'back' | 'sound' | 'music' | 'reset' | 'horn' | 'album' | 'none';
 export type Button = { x: number; y: number; w: number; h: number; icon: Icon; label?: string };
 
 /** Középpont köré épített gomb; sosem kisebb, mint a minimális érintési cél. */
@@ -47,6 +47,12 @@ export function drawIcon(c: CanvasRenderingContext2D, icon: Icon, cx: number, cy
       c.lineWidth = s * 0.07;
       for (const r of [0.12, 0.24]) { c.beginPath(); c.arc(s * 0.22, 0, s * r, -0.7, 0.7); c.stroke(); }
       break;
+    case 'album': // nyitott könyv: két lap, közepén gerinc
+      for (const d of [-1, 1]) {
+        c.beginPath(); c.moveTo(0, -s * 0.28); c.quadraticCurveTo(d * s * 0.2, -s * 0.4, d * s * 0.42, -s * 0.3);
+        c.lineTo(d * s * 0.42, s * 0.3); c.quadraticCurveTo(d * s * 0.2, s * 0.2, 0, s * 0.34); c.closePath(); c.fill();
+      }
+      c.strokeStyle = P.blue; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(0, -s * 0.26); c.lineTo(0, s * 0.32); c.stroke(); break;
     case 'none': break;
   }
   c.restore();

@@ -31,6 +31,12 @@ const shots = [
   ['arrival-buttons', '?scene=arrival&stars=10&got=3&t=6&dest=farm'],
   ['rest', '?scene=rest'],
   ['settings', '?scene=settings'],
+  ['album-7', '?scene=album&rides=7&freeze'],
+  ['album-15', '?scene=album&rides=15&freeze'],
+  ['album-zoom-corner', '?scene=album&rides=15&zoom=0'],
+  ['album-zoom-balloon', '?scene=album&rides=15&zoom=2'],
+  ['album-zoom-kite', '?scene=album&rides=15&zoom=12'],
+  ['album-zoom-mid', '?scene=album&rides=15&zoom=7'],
 ];
 await mkdir(new URL('../dist-snapshots/', import.meta.url), { recursive: true });
 const browser = await chromium.launch();
