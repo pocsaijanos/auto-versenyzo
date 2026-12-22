@@ -68,6 +68,16 @@ export const CONFIG = {
   eventSlots: [0.3, 0.62] as const,
   /** …a leghosszabb (5 perces) menetben. */
   eventSlotsLong: [0.2, 0.42, 0.64] as const,
+  /** Zebra: a helyszín ezen az y-on állítja meg az autót. */
+  crossingStopY: 650,
+  /** Ennyi idő alatt ér át a kacsacsalád (s). */
+  crossingWaitS: 4.5,
+  /** Ennyi tétlenség után az autó magától indul (s). */
+  eventAutoGoS: 4,
+  /** A megállás előtti lassulás hossza fék nélkül, ill. fékezve (px). */
+  rampPx: 200,
+  brakeRampPx: 400,
+  brakeRewardStars: 1,
 } as const;
 
 export type RideSeconds = (typeof CONFIG.rideDurationsS)[number];
